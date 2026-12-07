@@ -14,6 +14,7 @@ import numpy as np
 from vtkmodules.util.numpy_support import numpy_to_vtk, vtk_to_numpy
 from vtkmodules.vtkCommonCore import VTK_UNSIGNED_CHAR
 from vtkmodules.vtkCommonDataModel import vtkImageData
+from vtkmodules.vtkFiltersCore import vtkFlyingEdges3D
 from vtkmodules.vtkImagingCore import vtkExtractVOI, vtkImageReslice
 from vtkmodules.vtkIOImage import (
     vtkDICOMImageReader,
@@ -43,6 +44,7 @@ __all__ = [
     "extract_voi",
     "resample",
     "threshold_upper",
+    "iso_surface",
 ]
 
 
@@ -232,3 +234,13 @@ def threshold_upper(image, lower, in_value=255, out_value=0):
     th.ReplaceOutOn()
     th.Update()
     return th.GetOutput()
+
+
+def iso_surface(image, value, normals=True):
+    """Iso-surface (marching cubes / flying edges) at ``value`` as triangle polydata."""
+    f = vtkFlyingEdges3D()
+    f.SetInputData(image)
+    f.SetValue(0, value)
+    f.SetComputeNormals(normals)
+    f.Update()
+    return f.GetOutput()

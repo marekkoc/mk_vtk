@@ -1,0 +1,97 @@
+"""
+Tests for mk_vtk.render: offscreen rendering to PNG, no window is opened.
+
+Created: 2026.12.07
+Updated: 2026.12.07
+"""
+
+import numpy as np
+import pytest
+from vtkmodules.util.numpy_support import vtk_to_numpy
+from vtkmodules.vtkIOImage import vtkPNGReader
+
+from mk_vtk import image, polydata, render, sources
+
+
+def _read_png(path):
+    """PNG as an (rows, columns, channels) array; row 0 is the bottom of the image."""
+    reader = vtkPNGReader()
+    reader.SetFileName(str(path))
+    reader.Update()
+    img = reader.GetOutput()
+    nx, ny, _ = img.GetDimensions()
+    return vtk_to_numpy(img.GetPointData().GetScalars()).reshape(ny, nx, -1)
+
+
+@pytest.fixture
+def renderer():
+    r = render.Renderer(size=(200, 150), background=(0, 0, 0), offscreen=True)
+    yield r
+    r.close()
+
+
+def test_screenshot_shows_red_cube(renderer, tmp_path):
+    renderer.add(render.actor(sources.cube(), color=(1, 0, 0)))
+    renderer.reset_camera()
+    path = renderer.screenshot(tmp_path / "cube")
+    assert path.suffix == ".png"
+    rgb = _read_png(path)
+    assert rgb.shape == (150, 200, 3)
+    assert rgb[75, 100, 0] > 100 and rgb[75, 100, 1] < 50  # red in the middle
+    assert rgb[0, 0].sum() == 0  # black background in the corner
+
+
+def test_screenshot_scale(renderer, tmp_path):
+    renderer.add(sources.sphere())
+    rgb = _read_png(renderer.screenshot(tmp_path / "big.png", scale=2))
+    assert rgb.shape[:2] == (300, 400)
+
+
+def test_add_accepts_actors_and_polydata(renderer):
+    renderer.add(render.axes(scale=2), sources.cube(), render.labels(sources.triangle(
+        (0, 0, 0), (1, 0, 0), (0, 1, 0))))
+    assert renderer.renderer.GetViewProps().GetNumberOfItems() == 3
+    renderer.render()
+
+
+def test_spheres_from_array_and_polydata(renderer):
+    pts = np.array([(0, 0, 0), (3, 0, 0)], dtype=float)
+    a = render.spheres(pts, radius=0.5)
+    assert a.GetBounds() == pytest.approx((-0.5, 3.5, -0.5, 0.5, -0.5, 0.5), abs=0.05)
+    renderer.add(a, render.spheres(sources.points(pts)))
+    renderer.render()
+
+
+def test_actor_with_scalar_colors(renderer, tmp_path):
+    box = polydata.set_colors(sources.cube(), (0, 255, 0), on="cells")
+    renderer.add(render.actor(box, scalars=True))
+    renderer.reset_camera()
+    rgb = _read_png(renderer.screenshot(tmp_path / "green.png"))
+    assert rgb[75, 100, 1] > 100 and rgb[75, 100, 0] < 50
+
+
+def test_set_camera(renderer):
+    renderer.set_camera((0, 0, 10), (0, 0, 0), view_up=(0, 1, 0))
+    assert renderer.camera.GetPosition() == (0, 0, 10)
+
+
+def test_plane_widget_and_iso_surface(renderer):
+    vol = np.zeros((20, 20, 20), dtype=np.uint8)
+    vol[5:15, 5:15, 5:15] = 200
+    img = image.from_numpy(vol)
+    surf = image.iso_surface(img, 100)
+    assert surf.GetNumberOfPolys() > 0
+    b = surf.GetBounds()
+    assert 4 < b[0] < 5 and 14 < b[1] < 15
+    renderer.add(render.actor(surf))
+    for axis in "xyz":
+        w = renderer.add_plane_widget(img, axis)
+        assert w.GetSliceIndex() == 10
+    with pytest.raises(ValueError):
+        renderer.add_plane_widget(img, "w")
+    renderer.render()
+
+
+def test_show_refuses_offscreen(renderer):
+    with pytest.raises(RuntimeError):
+        renderer.show()

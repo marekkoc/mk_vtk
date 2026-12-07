@@ -1,0 +1,248 @@
+"""
+Rendering helpers: a small ``Renderer`` class (window, camera, screenshots,
+image plane widgets) and functions that build actors.
+
+Typical use::
+
+    r = Renderer()
+    r.add(actor(poly, color=(1, 0, 0)), axes(scale=10))
+    r.show()
+
+(C) MK & AM
+
+Created: 2018.03.24
+Updated: 2026.12.07
+"""
+
+from pathlib import Path
+
+import numpy as np
+
+# Rendering backend, interactor styles and fonts: these imports register VTK factories.
+import vtkmodules.vtkInteractionStyle  # noqa: F401
+import vtkmodules.vtkRenderingFreeType  # noqa: F401
+import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
+from vtkmodules.vtkCommonDataModel import vtkPolyData
+from vtkmodules.vtkCommonTransforms import vtkTransform
+from vtkmodules.vtkFiltersCore import vtkGlyph3D
+from vtkmodules.vtkInteractionWidgets import vtkImagePlaneWidget
+from vtkmodules.vtkIOImage import vtkPNGWriter
+from vtkmodules.vtkRenderingAnnotation import vtkAxesActor
+from vtkmodules.vtkRenderingCore import (
+    vtkActor,
+    vtkActor2D,
+    vtkPolyDataMapper,
+    vtkRenderer,
+    vtkRenderWindow,
+    vtkRenderWindowInteractor,
+    vtkWindowToImageFilter,
+)
+from vtkmodules.vtkRenderingLabel import vtkLabeledDataMapper
+
+from . import sources
+
+__all__ = [
+    "PARAVIEW_BLUE",
+    "Renderer",
+    "actor",
+    "spheres",
+    "axes",
+    "labels",
+]
+
+PARAVIEW_BLUE = (0.329412, 0.34902, 0.427451)
+
+_AXIS_COLORS = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}
+
+
+class Renderer:
+    """
+    A render window with one renderer and (for interactive use) an interactor.
+
+    With ``offscreen=True`` nothing is shown on screen; use ``screenshot``
+    (e.g. in tests or on a machine without a display).
+    """
+
+    def __init__(self, size=(800, 600), background=PARAVIEW_BLUE, offscreen=False,
+                 title="mk_vtk"):
+        self.renderer = vtkRenderer()
+        self.renderer.SetBackground(*background)
+        self.window = vtkRenderWindow()
+        self.window.AddRenderer(self.renderer)
+        self.window.SetSize(*size)
+        self.window.SetWindowName(title)
+        self.window.SetOffScreenRendering(bool(offscreen))
+        self.offscreen = bool(offscreen)
+        self._interactor = None
+        self._widgets = []  # keep plane widgets alive as long as the renderer
+
+    @property
+    def interactor(self):
+        """The window interactor, created on first use."""
+        if self._interactor is None:
+            self._interactor = vtkRenderWindowInteractor()
+            self._interactor.SetRenderWindow(self.window)
+        return self._interactor
+
+    def add(self, *items):
+        """Add actors (any vtkProp) or polydata (shown with default ``actor`` settings)."""
+        for item in items:
+            if isinstance(item, vtkPolyData):
+                item = actor(item)
+            self.renderer.AddViewProp(item)
+        return self
+
+    @property
+    def camera(self):
+        """The active ``vtkCamera`` (can be read, copied or replaced)."""
+        return self.renderer.GetActiveCamera()
+
+    @camera.setter
+    def camera(self, cam):
+        self.renderer.SetActiveCamera(cam)
+
+    def set_camera(self, position, focal_point=(0.0, 0.0, 0.0), view_up=None):
+        """Place the camera at ``position`` looking at ``focal_point``."""
+        cam = self.camera
+        cam.SetPosition(*position)
+        cam.SetFocalPoint(*focal_point)
+        if view_up is not None:
+            cam.SetViewUp(*view_up)
+        self.renderer.ResetCameraClippingRange()
+        return self
+
+    def reset_camera(self):
+        """Fit the camera to everything in the scene."""
+        self.renderer.ResetCamera()
+        return self
+
+    def add_plane_widget(self, image, axis="x", interpolation="nearest"):
+        """
+        Interactive slice through a ``vtkImageData`` along ``axis`` ('x', 'y' or 'z'),
+        starting in the middle of the volume. Drag the plane with the mouse; press
+        the axis key to toggle it. Returns the ``vtkImagePlaneWidget``.
+        """
+        axis = axis.lower()
+        if axis not in _AXIS_COLORS:
+            raise ValueError(f"axis must be 'x', 'y' or 'z', got {axis!r}")
+        w = vtkImagePlaneWidget()
+        w.SetInteractor(self.interactor)
+        w.SetInputData(image)
+        getattr(w, f"SetPlaneOrientationTo{axis.upper()}Axes")()
+        w.SetSliceIndex(image.GetDimensions()["xyz".index(axis)] // 2)
+        w.RestrictPlaneToVolumeOn()
+        w.DisplayTextOn()
+        w.SetKeyPressActivationValue(axis)
+        w.GetPlaneProperty().SetColor(*_AXIS_COLORS[axis])
+        modes = {"nearest": w.SetResliceInterpolateToNearestNeighbour,
+                 "linear": w.SetResliceInterpolateToLinear,
+                 "cubic": w.SetResliceInterpolateToCubic}
+        modes[interpolation]()
+        w.On()
+        self._widgets.append(w)
+        return w
+
+    def render(self):
+        self.window.Render()
+        return self
+
+    def screenshot(self, filename, scale=1):
+        """Render and save the window as PNG; ``scale`` multiplies the resolution."""
+        self.render()
+        grab = vtkWindowToImageFilter()
+        grab.SetInput(self.window)
+        grab.SetScale(scale)
+        grab.SetInputBufferTypeToRGB()
+        grab.ReadFrontBufferOff()
+        grab.Update()
+        filename = Path(filename).with_suffix(".png")
+        writer = vtkPNGWriter()
+        writer.SetFileName(str(filename))
+        writer.SetInputData(grab.GetOutput())
+        writer.Write()
+        return filename
+
+    def show(self):
+        """Open the window and start interaction (blocks until the window is closed)."""
+        if self.offscreen:
+            raise RuntimeError("an offscreen Renderer cannot be shown; use screenshot()")
+        self.render()
+        self.interactor.Initialize()
+        self.interactor.Start()
+        self.close()
+
+    def close(self):
+        """Release the window and stop the interactor."""
+        for w in self._widgets:
+            w.Off()
+        self._widgets.clear()
+        self.window.Finalize()
+        if self._interactor is not None:
+            self._interactor.TerminateApp()
+
+
+# --- Actors ------------------------------------------------------------------
+
+def actor(poly, color=(0.9, 0.1, 0.1), opacity=1.0, edges=False, edge_color=(1, 1, 1),
+          line_width=None, point_size=None, scalars=False, backface_culling=False):
+    """
+    Actor for polydata.
+
+    ``scalars=True`` colours by the active point/cell scalars (e.g. from
+    ``polydata.set_colors``) instead of the single ``color``.
+    """
+    mapper = vtkPolyDataMapper()
+    mapper.SetInputData(poly)
+    mapper.SetScalarVisibility(bool(scalars))
+    if scalars:
+        mapper.SetScalarRange(poly.GetScalarRange())
+    a = vtkActor()
+    a.SetMapper(mapper)
+    prop = a.GetProperty()
+    prop.SetColor(*color)
+    prop.SetOpacity(opacity)
+    if edges:
+        prop.EdgeVisibilityOn()
+        prop.SetEdgeColor(*edge_color)
+    if line_width:
+        prop.SetLineWidth(line_width)
+    if point_size:
+        prop.SetPointSize(point_size)
+    if backface_culling:
+        prop.BackfaceCullingOn()
+    return a
+
+
+def spheres(points, radius=1.0, color=(0.1, 0.1, 0.9), opacity=1.0, resolution=12):
+    """
+    Actor with a sphere at every point; ``points`` is an (N, 3) array or polydata
+    (e.g. skeleton voxels or bifurcation points).
+    """
+    if not isinstance(points, vtkPolyData):
+        points = sources.points(np.asarray(points, dtype=float))
+    glyph = vtkGlyph3D()
+    glyph.SetInputData(points)
+    glyph.SetSourceData(sources.sphere(radius=radius, resolution=resolution))
+    glyph.ScalingOff()
+    glyph.Update()
+    return actor(glyph.GetOutput(), color=color, opacity=opacity)
+
+
+def axes(position=(0.0, 0.0, 0.0), scale=(1.0, 1.0, 1.0)):
+    """X (red), Y (green), Z (blue) axes at ``position``; ``scale`` is a number or 3 values."""
+    t = vtkTransform()
+    t.Translate(*position)
+    t.Scale(*np.broadcast_to(np.asarray(scale, dtype=float), (3,)))
+    a = vtkAxesActor()
+    a.SetUserTransform(t)
+    return a
+
+
+def labels(poly):
+    """2D actor showing the id of every point of ``poly``."""
+    mapper = vtkLabeledDataMapper()
+    mapper.SetInputData(poly)
+    mapper.SetLabelModeToLabelIds()
+    a = vtkActor2D()
+    a.SetMapper(mapper)
+    return a
