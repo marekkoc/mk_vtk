@@ -129,22 +129,27 @@ class SkeletonAnalyzer:
 
     @property
     def voxel_count(self):
+        """Number of skeleton voxels."""
         return int(self.mask.sum())
 
     @property
     def isolated(self):
+        """Voxels without neighbours, (N, 3)."""
         return self._with(0)
 
     @property
     def end_points(self):
+        """Voxels with 1 neighbour (branch ends), (N, 3)."""
         return self._with(1)
 
     @property
     def branch_voxels(self):
+        """Voxels with 2 neighbours (inside a branch), (N, 3)."""
         return self._with(2)
 
     @property
     def bifurcations(self):
+        """Voxels with 3 or more neighbours, (N, 3)."""
         coords = [v for n, v in self.by_count.items() if n >= 3]
         return np.concatenate(coords) if coords else self._with(3)
 

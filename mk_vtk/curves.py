@@ -1,7 +1,9 @@
 """
 Helpers for 3D curves given as (N, 3) point arrays (e.g. vessel centrelines).
 
-Created: 2026.12.07
+Based on: examples/legacy/test_TangentVersors-frame.py
+
+Created: 2019.07.31
 Updated: 2026.12.07
 """
 

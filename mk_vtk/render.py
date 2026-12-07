@@ -148,6 +148,7 @@ class Renderer:
         return w
 
     def render(self):
+        """Redraw the window (e.g. after changing actors or the camera)."""
         self.window.Render()
         return self
 

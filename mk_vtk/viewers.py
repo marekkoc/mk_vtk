@@ -111,7 +111,9 @@ class SliceViewer:
         self._update()
 
     def on_scroll(self, event):
+        """Mouse wheel handler: one slice up or down."""
         self.set_index(self.index + (1 if event.button == "up" else -1))
 
     def show(self):
+        """Open the matplotlib window (blocks until it is closed)."""
         _pyplot().show()
