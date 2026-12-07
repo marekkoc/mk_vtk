@@ -68,6 +68,17 @@ def test_cubes_at_points():
     assert poly.GetNumberOfPolys() == 12  # 6 faces per cube
 
 
+def test_cubes_at_points_values_and_anisotropic_size():
+    poly = sources.cubes_at_points([(0, 0, 0), (5, 0, 0)], size=(1, 1, 4), values=[10, 20])
+    assert poly.GetBounds() == (-0.5, 5.5, -0.5, 0.5, -2, 2)
+    scalars = vtk_to_numpy(poly.GetPointData().GetScalars())
+    pts = _points(poly)
+    np.testing.assert_array_equal(scalars[pts[:, 0] < 1], 10)
+    np.testing.assert_array_equal(scalars[pts[:, 0] > 4], 20)
+    with pytest.raises(ValueError):
+        sources.cubes_at_points([(0, 0, 0)], values=[1, 2])
+
+
 def test_triangle_strip():
     vert = sources.triangle_strip_vertices((0, 0, 0), (4, 0, 0), (0, 1, 0), k=4)
     assert vert.shape == (10, 3)

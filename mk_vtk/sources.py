@@ -100,13 +100,26 @@ def sphere(center=(0.0, 0.0, 0.0), radius=1.0, resolution=16):
     return src.GetOutput()
 
 
-def cubes_at_points(coords, size=1.0):
-    """One cube of side ``size`` centred at each point of ``coords`` (N, 3)."""
+def cubes_at_points(coords, size=1.0, values=None):
+    """
+    One cube of side ``size`` (a number or (sx, sy, sz)) centred at each point
+    of ``coords`` (N, 3). With ``values`` (N,) every cube gets its value as point
+    scalars named "values" (e.g. voxel intensities, for colouring).
+    """
     s = np.broadcast_to(np.asarray(size, dtype=float), (3,))
+    centres = points(coords)
+    if values is not None:
+        values = np.asarray(values, dtype=float).reshape(-1)
+        if len(values) != centres.GetNumberOfPoints():
+            raise ValueError(f"expected {centres.GetNumberOfPoints()} values, got {len(values)}")
+        scalars = numpy_to_vtk(values, deep=True)
+        scalars.SetName("values")
+        centres.GetPointData().SetScalars(scalars)
     glyph = vtkGlyph3D()
-    glyph.SetInputData(points(coords))
+    glyph.SetInputData(centres)
     glyph.SetSourceData(cube(size=s))
     glyph.ScalingOff()
+    glyph.SetColorModeToColorByScalar()
     glyph.Update()
     return glyph.GetOutput()
 
