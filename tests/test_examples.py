@@ -1,5 +1,6 @@
 """
 Smoke test: every examples/NN_*.py runs offscreen and saves a screenshot.
+Examples that need data outside the repository are skipped when it is missing.
 
 Created: 2026.12.07
 Updated: 2026.12.07
@@ -21,5 +22,7 @@ def test_example_runs(script, tmp_path):
         [sys.executable, str(script), "--screenshot", str(png), "--output-dir", str(tmp_path / "out")],
         capture_output=True, text=True, timeout=120,
     )
+    if result.returncode != 0 and "Data file not found" in result.stderr:
+        pytest.skip(f"{script.name}: example data not available")
     assert result.returncode == 0, result.stderr
     assert png.stat().st_size > 1000
