@@ -1,0 +1,21 @@
+[project]
+name = "mk_vtk"
+version = "0.1.0"
+description = "Python helpers on top of VTK 9 for 3D medical images, surfaces and vessel skeletons."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "vtk>=9.3",
+    "numpy",
+]
+
+[project.optional-dependencies]
+full = [
+    "nibabel",
+    "matplotlib",
+    "scipy",
+]
+
+[tool.uv]
+# The mk_vtk/ package does not exist yet (step 6); until then install dependencies only.
+package = false
