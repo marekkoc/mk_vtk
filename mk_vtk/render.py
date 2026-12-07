@@ -17,6 +17,7 @@ Updated: 2026.12.07
 from pathlib import Path
 
 import numpy as np
+from vtkmodules.util.numpy_support import numpy_to_vtk
 
 # Rendering backend, interactor styles and fonts: these imports register VTK factories.
 import vtkmodules.vtkInteractionStyle  # noqa: F401
@@ -25,6 +26,7 @@ import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 from vtkmodules.vtkCommonDataModel import vtkPolyData
 from vtkmodules.vtkCommonTransforms import vtkTransform
 from vtkmodules.vtkFiltersCore import vtkGlyph3D
+from vtkmodules.vtkFiltersSources import vtkArrowSource
 from vtkmodules.vtkImagingCore import vtkImageChangeInformation
 from vtkmodules.vtkInteractionWidgets import vtkImagePlaneWidget
 from vtkmodules.vtkIOImage import vtkPNGWriter
@@ -47,6 +49,7 @@ __all__ = [
     "Renderer",
     "actor",
     "spheres",
+    "arrows",
     "axes",
     "labels",
 ]
@@ -244,6 +247,32 @@ def spheres(points, radius=1.0, color=(0.1, 0.1, 0.9), opacity=1.0, resolution=1
     glyph.SetInputData(points)
     glyph.SetSourceData(sources.sphere(radius=radius, resolution=resolution))
     glyph.ScalingOff()
+    glyph.Update()
+    return actor(glyph.GetOutput(), color=color, opacity=opacity)
+
+
+def arrows(points, vectors, scale=1.0, color=(1.0, 1.0, 0.1), opacity=1.0, resolution=12):
+    """
+    Actor with an arrow from every point of ``points`` (N, 3) along the matching
+    vector of ``vectors`` (N, 3); the arrow length is ``scale`` times the vector length.
+    """
+    pts = np.asarray(points, dtype=float).reshape(-1, 3)
+    vec = np.asarray(vectors, dtype=float).reshape(-1, 3)
+    if len(pts) != len(vec):
+        raise ValueError(f"got {len(pts)} points but {len(vec)} vectors")
+    centres = sources.points(pts)
+    v = numpy_to_vtk(vec, deep=True)
+    v.SetName("vectors")
+    centres.GetPointData().SetVectors(v)
+    arrow = vtkArrowSource()
+    arrow.SetTipResolution(resolution)
+    arrow.SetShaftResolution(resolution)
+    glyph = vtkGlyph3D()
+    glyph.SetInputData(centres)
+    glyph.SetSourceConnection(arrow.GetOutputPort())
+    glyph.SetVectorModeToUseVector()
+    glyph.SetScaleModeToScaleByVector()
+    glyph.SetScaleFactor(scale)
     glyph.Update()
     return actor(glyph.GetOutput(), color=color, opacity=opacity)
 

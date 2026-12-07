@@ -5,6 +5,7 @@ Small synthetic 3D data for examples and tests (numpy arrays, (x, y, z) axis ord
   on a noisy background.
 - ``draw_line``: a one-voxel-thick, 26-connected line in a volume.
 - ``tree_skeleton``: a one-voxel-thick vessel tree (trunk and branches).
+- ``helix``: points of a helix, a smooth 3D curve like a vessel centreline.
 
 Created: 2026.12.07
 Updated: 2026.12.07
@@ -12,7 +13,7 @@ Updated: 2026.12.07
 
 import numpy as np
 
-__all__ = ["ball_and_tubes", "draw_line", "tree_skeleton", "TREE_SEGMENTS"]
+__all__ = ["ball_and_tubes", "draw_line", "tree_skeleton", "helix", "TREE_SEGMENTS"]
 
 
 def ball_and_tubes(shape=(80, 80, 40), spacing=(0.5, 0.5, 1.0), value=200,
@@ -59,3 +60,14 @@ def tree_skeleton(shape=(60, 60, 35), segments=TREE_SEGMENTS):
     for start, end in segments:
         draw_line(volume, start, end)
     return volume
+
+
+def helix(n=40, radius=10.0, pitch=8.0, turns=2.0):
+    """
+    (n, 3) points of a helix around the z axis, starting at (radius, 0, 0);
+    ``pitch`` is the rise per turn (same units as ``radius``).
+    """
+    if n < 2:
+        raise ValueError(f"need at least 2 points, got {n}")
+    t = np.linspace(0.0, 2 * np.pi * turns, n)
+    return np.column_stack((radius * np.cos(t), radius * np.sin(t), pitch * t / (2 * np.pi)))

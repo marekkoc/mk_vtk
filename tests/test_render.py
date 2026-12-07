@@ -62,6 +62,19 @@ def test_spheres_from_array_and_polydata(renderer):
     renderer.render()
 
 
+
+def test_arrows_direction_and_length(renderer):
+    along_x = render.arrows([(0, 0, 0)], [(2, 0, 0)]).GetBounds()
+    assert along_x[:2] == pytest.approx((0, 2), abs=1e-6)
+    along_z = render.arrows([(0, 5, 0)], [(0, 0, 3)], scale=0.5).GetBounds()
+    assert along_z[4:] == pytest.approx((0, 1.5), abs=1e-6)
+    a = render.arrows([(0, 0, 0), (0, 5, 0)], [(2, 0, 0), (0, 0, 3)])
+    renderer.add(a)
+    renderer.render()
+    with pytest.raises(ValueError):
+        render.arrows([(0, 0, 0)], [(1, 0, 0), (0, 1, 0)])
+
+
 def test_actor_with_scalar_colors(renderer, tmp_path):
     box = polydata.set_colors(sources.cube(), (0, 255, 0), on="cells")
     renderer.add(render.actor(box, scalars=True))

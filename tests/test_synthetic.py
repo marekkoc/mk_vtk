@@ -35,3 +35,10 @@ def test_tree_skeleton():
     sa = skeleton.SkeletonAnalyzer(synthetic.tree_skeleton())
     assert len(sa.end_points) == 4
     assert sa.voxel_count == 86
+
+
+def test_helix():
+    pts = synthetic.helix(n=21, radius=5, pitch=4, turns=1)
+    assert pts.shape == (21, 3)
+    np.testing.assert_allclose(np.hypot(pts[:, 0], pts[:, 1]), 5)
+    np.testing.assert_allclose(pts[[0, -1]], [(5, 0, 0), (5, 0, 4)], atol=1e-12)
