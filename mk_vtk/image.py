@@ -1,5 +1,6 @@
 """
-3D image helpers: reading, writing, numpy conversion, info, VOI, resampling, thresholding.
+3D image helpers: reading and writing (NIfTI, DICOM, RAW, .vtk, .vti), numpy
+conversion, info, VOI extraction, resampling, thresholding and iso-surfaces.
 
 All functions take and return ``vtkImageData`` (except the numpy converters).
 numpy arrays use (x, y, z) axis order, matching ``vtkImageData.GetDimensions()``.
@@ -23,6 +24,7 @@ from vtkmodules.vtkIOImage import (
     vtkNIFTIImageWriter,
 )
 from vtkmodules.vtkIOLegacy import vtkStructuredPointsReader, vtkStructuredPointsWriter
+from vtkmodules.vtkIOXML import vtkXMLImageDataReader, vtkXMLImageDataWriter
 
 try:  # VTK >= 9.7: vtkImageThreshold is deprecated
     from vtkmodules.vtkImagingCore import vtkImageBinaryThreshold
@@ -35,8 +37,10 @@ __all__ = [
     "read_raw",
     "read_vtk",
     "read_nifti",
+    "read_vti",
     "write_vtk",
     "write_nifti",
+    "write_vti",
     "to_numpy",
     "from_numpy",
     "print_info",
@@ -105,6 +109,14 @@ def read_nifti(filename, with_reader=False):
     return (image, reader) if with_reader else image
 
 
+def read_vti(filename):
+    """Read an XML VTK image file (.vti)."""
+    reader = vtkXMLImageDataReader()
+    reader.SetFileName(str(filename))
+    reader.Update()
+    return reader.GetOutput()
+
+
 # --- Writers -----------------------------------------------------------------
 
 def write_vtk(image, filename):
@@ -131,6 +143,16 @@ def write_nifti(image, filename, header_from=None):
         writer.SetTimeDimension(header_from.GetTimeDimension())
         writer.SetQFormMatrix(header_from.GetQFormMatrix())
         writer.SetSFormMatrix(header_from.GetSFormMatrix())
+    writer.Write()
+
+
+def write_vti(image, filename, compress=True):
+    """Write an image as an XML VTK file (.vti), e.g. for ParaView or vtk.js."""
+    writer = vtkXMLImageDataWriter()
+    writer.SetInputData(image)
+    writer.SetFileName(str(filename))
+    if not compress:
+        writer.SetCompressorTypeToNone()
     writer.Write()
 
 

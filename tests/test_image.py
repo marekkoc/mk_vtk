@@ -55,6 +55,17 @@ def test_vtk_legacy_roundtrip(tmp_path, volume):
     np.testing.assert_array_equal(image.to_numpy(image.read_vtk(path)), volume)
 
 
+@pytest.mark.parametrize("compress", [True, False])
+def test_vti_roundtrip(tmp_path, volume, compress):
+    path = tmp_path / "vol.vti"
+    image.write_vti(image.from_numpy(volume, spacing=(0.5, 1.0, 2.0), origin=(1, 2, 3)),
+                    path, compress=compress)
+    img = image.read_vti(path)
+    np.testing.assert_array_equal(image.to_numpy(img), volume)
+    assert img.GetSpacing() == (0.5, 1.0, 2.0)
+    assert img.GetOrigin() == (1.0, 2.0, 3.0)
+
+
 def test_raw_read(tmp_path):
     vol = np.random.default_rng(0).integers(0, 255, size=(4, 5, 6), dtype=np.uint8)
     path = tmp_path / "vol.raw"
