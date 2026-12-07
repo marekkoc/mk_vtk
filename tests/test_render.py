@@ -86,7 +86,7 @@ def test_plane_widget_and_iso_surface(renderer):
     renderer.add(render.actor(surf))
     for axis in "xyz":
         w = renderer.add_plane_widget(img, axis)
-        assert w.GetSliceIndex() == 10
+        assert w.GetSliceIndex() == 9  # middle of indices 0..19
     with pytest.raises(ValueError):
         renderer.add_plane_widget(img, "w")
     renderer.render()
@@ -95,3 +95,12 @@ def test_plane_widget_and_iso_surface(renderer):
 def test_show_refuses_offscreen(renderer):
     with pytest.raises(RuntimeError):
         renderer.show()
+
+
+def test_plane_widget_starts_in_the_middle_of_a_voi(renderer):
+    img = image.from_numpy(np.zeros((40, 30, 20), dtype=np.uint8))
+    voi = image.extract_voi(img, (10, 30, 5, 25, 4, 16))
+    for axis, middle in zip("xyz", (20, 15, 10)):
+        w = renderer.add_plane_widget(voi, axis)
+        assert w.GetSlicePosition() == middle  # world position inside the VOI
+        assert w.GetOrigin()["xyz".index(axis) - 1] == voi.GetBounds()[2 * ("xyz".index(axis) - 1)]

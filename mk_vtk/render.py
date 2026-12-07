@@ -25,6 +25,7 @@ import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
 from vtkmodules.vtkCommonDataModel import vtkPolyData
 from vtkmodules.vtkCommonTransforms import vtkTransform
 from vtkmodules.vtkFiltersCore import vtkGlyph3D
+from vtkmodules.vtkImagingCore import vtkImageChangeInformation
 from vtkmodules.vtkInteractionWidgets import vtkImagePlaneWidget
 from vtkmodules.vtkIOImage import vtkPNGWriter
 from vtkmodules.vtkRenderingAnnotation import vtkAxesActor
@@ -125,11 +126,12 @@ class Renderer:
         axis = axis.lower()
         if axis not in _AXIS_COLORS:
             raise ValueError(f"axis must be 'x', 'y' or 'z', got {axis!r}")
+        image = _extent_from_zero(image)
         w = vtkImagePlaneWidget()
         w.SetInteractor(self.interactor)
         w.SetInputData(image)
         getattr(w, f"SetPlaneOrientationTo{axis.upper()}Axes")()
-        w.SetSliceIndex(image.GetDimensions()["xyz".index(axis)] // 2)
+        w.SetSliceIndex((image.GetDimensions()["xyz".index(axis)] - 1) // 2)
         w.RestrictPlaneToVolumeOn()
         w.DisplayTextOn()
         w.SetKeyPressActivationValue(axis)
@@ -179,6 +181,24 @@ class Renderer:
         self.window.Finalize()
         if self._interactor is not None:
             self._interactor.TerminateApp()
+
+
+def _extent_from_zero(image):
+    """
+    The same image with its extent starting at 0 (origin moved to keep world positions).
+    vtkImagePlaneWidget places its planes as if the extent started at 0, which is not
+    the case e.g. for ``image.extract_voi`` output.
+    """
+    x0, _, y0, _, z0, _ = image.GetExtent()
+    if (x0, y0, z0) == (0, 0, 0):
+        return image
+    origin = [o + e * s for o, e, s in zip(image.GetOrigin(), (x0, y0, z0), image.GetSpacing())]
+    change = vtkImageChangeInformation()
+    change.SetInputData(image)
+    change.SetOutputExtentStart(0, 0, 0)
+    change.SetOutputOrigin(*origin)
+    change.Update()
+    return change.GetOutput()
 
 
 # --- Actors ------------------------------------------------------------------
