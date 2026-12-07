@@ -1,6 +1,7 @@
 """
 3D image helpers: reading and writing (NIfTI, DICOM, RAW, .vtk, .vti), numpy
-conversion, info, VOI extraction, resampling, thresholding and iso-surfaces.
+conversion, info, VOI extraction, resampling, thresholding, edges (gradient
+magnitude) and iso-surfaces.
 
 All functions take and return ``vtkImageData`` (except the numpy converters).
 numpy arrays use (x, y, z) axis order, matching ``vtkImageData.GetDimensions()``.
@@ -16,7 +17,8 @@ from vtkmodules.util.numpy_support import numpy_to_vtk, vtk_to_numpy
 from vtkmodules.vtkCommonCore import VTK_UNSIGNED_CHAR
 from vtkmodules.vtkCommonDataModel import vtkImageData
 from vtkmodules.vtkFiltersCore import vtkFlyingEdges3D
-from vtkmodules.vtkImagingCore import vtkExtractVOI, vtkImageReslice
+from vtkmodules.vtkImagingCore import vtkExtractVOI, vtkImageCast, vtkImageReslice
+from vtkmodules.vtkImagingGeneral import vtkImageGaussianSmooth, vtkImageGradientMagnitude
 from vtkmodules.vtkIOImage import (
     vtkDICOMImageReader,
     vtkImageReader,
@@ -48,6 +50,7 @@ __all__ = [
     "extract_voi",
     "resample",
     "threshold_upper",
+    "gradient_magnitude",
     "iso_surface",
 ]
 
@@ -140,7 +143,8 @@ def write_nifti(image, filename, header_from=None):
     if header_from is not None:
         writer.SetNIFTIHeader(header_from.GetNIFTIHeader())
         writer.SetQFac(header_from.GetQFac())
-        writer.SetTimeDimension(header_from.GetTimeDimension())
+        if header_from.GetTimeDimension() > 1:  # setting 1 would add a 4th dimension
+            writer.SetTimeDimension(header_from.GetTimeDimension())
         writer.SetQFormMatrix(header_from.GetQFormMatrix())
         writer.SetSFormMatrix(header_from.GetSFormMatrix())
     writer.Write()
@@ -256,6 +260,35 @@ def threshold_upper(image, lower, in_value=255, out_value=0):
     th.ReplaceOutOn()
     th.Update()
     return th.GetOutput()
+
+
+def gradient_magnitude(image, sigma=1.0):
+    """
+    Edge map: magnitude of the 3D intensity gradient, as float32.
+
+    The image is first smoothed with a Gaussian of standard deviation ``sigma``
+    in voxels (``sigma=0`` skips smoothing). Derivatives use the voxel spacing,
+    so the result is in intensity units per mm (or per spacing unit).
+    """
+    cast = vtkImageCast()
+    cast.SetInputData(image)
+    cast.SetOutputScalarTypeToFloat()
+    cast.Update()
+    data = cast.GetOutput()
+    if sigma > 0:
+        smooth = vtkImageGaussianSmooth()
+        smooth.SetInputData(data)
+        smooth.SetDimensionality(3)
+        smooth.SetStandardDeviations(sigma, sigma, sigma)
+        smooth.SetRadiusFactors(3.0, 3.0, 3.0)
+        smooth.Update()
+        data = smooth.GetOutput()
+    grad = vtkImageGradientMagnitude()
+    grad.SetInputData(data)
+    grad.SetDimensionality(3)
+    grad.HandleBoundariesOn()
+    grad.Update()
+    return grad.GetOutput()
 
 
 def iso_surface(image, value, normals=True):

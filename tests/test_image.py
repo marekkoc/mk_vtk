@@ -46,7 +46,9 @@ def test_nifti_roundtrip(tmp_path, volume):
 
     copy_path = tmp_path / "copy.nii.gz"
     image.write_nifti(img, copy_path, header_from=reader)
-    np.testing.assert_array_equal(image.to_numpy(image.read_nifti(copy_path)), volume)
+    copy, copy_reader = image.read_nifti(copy_path, with_reader=True)
+    np.testing.assert_array_equal(image.to_numpy(copy), volume)
+    assert copy_reader.GetNIFTIHeader().GetDim(0) == 3  # still 3D, no time axis added
 
 
 def test_vtk_legacy_roundtrip(tmp_path, volume):
@@ -95,3 +97,21 @@ def test_resample_rejects_unknown_method(volume):
 def test_threshold_upper(volume):
     out = image.to_numpy(image.threshold_upper(image.from_numpy(volume), lower=60, in_value=1))
     np.testing.assert_array_equal(out, (volume >= 60).astype(volume.dtype))
+
+
+def test_gradient_magnitude_of_linear_ramp_uses_spacing():
+    # intensity = 3 * x (voxels); with spacing 0.5 mm the gradient is 6 per mm
+    ramp = np.broadcast_to(3.0 * np.arange(8)[:, None, None], (8, 5, 4)).astype(np.float32)
+    img = image.from_numpy(ramp, spacing=(0.5, 1.0, 1.0))
+    out = image.to_numpy(image.gradient_magnitude(img, sigma=0))
+    assert out.dtype == np.float32
+    np.testing.assert_allclose(out[1:-1], 6.0, rtol=1e-5)
+
+
+def test_gradient_magnitude_is_largest_at_the_edge():
+    step = np.zeros((20, 6, 6), dtype=np.int16)
+    step[10:] = 100
+    out = image.to_numpy(image.gradient_magnitude(image.from_numpy(step), sigma=1.0))
+    profile = out[:, 3, 3]
+    assert profile.argmax() in (9, 10)
+    assert profile[0] < 1e-3 and profile[-1] < 1e-3
