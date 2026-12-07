@@ -71,3 +71,43 @@ def test_boundary_mask_at_array_edge():
 def test_rejects_2d():
     with pytest.raises(ValueError):
         skeleton.neighbour_count(np.ones((3, 3)))
+
+
+def _is_chain(branch):
+    """Consecutive voxels are 26-neighbours and no voxel repeats."""
+    steps = np.abs(np.diff(branch, axis=0))
+    return bool(np.all(steps.max(axis=1) == 1)) and len(_as_set(branch)) == len(branch)
+
+
+def test_split_branches_y(y_skeleton):
+    branches = skeleton.split_branches(y_skeleton)
+    assert [len(b) for b in branches] == [4, 2, 2, 1]  # stem, two arms, isolated voxel
+    stem = branches[0]
+    assert {tuple(stem[0]), tuple(stem[-1])} == {(2, 5, 5), (5, 5, 5)}
+    assert all(_is_chain(b) for b in branches)
+    found = set().union(*(_as_set(b) for b in branches))
+    assert found == _as_set(np.argwhere(y_skeleton)) - {(6, 5, 5)}  # all but the bifurcation
+
+
+def test_split_branches_loop():
+    sk = np.zeros((6, 6, 3), dtype=np.uint8)
+    for p in [(1, 1), (1, 2), (1, 3), (2, 4), (3, 4), (4, 3), (4, 2), (4, 1), (3, 0), (2, 0)]:
+        sk[p[0], p[1], 1] = 1
+    branches = skeleton.split_branches(sk)
+    assert len(branches) == 1 and len(branches[0]) == 10
+    assert _is_chain(branches[0])
+
+
+def test_split_branches_synthetic_tree():
+    from mk_vtk import synthetic
+    tree = synthetic.tree_skeleton()
+    sa = skeleton.SkeletonAnalyzer(tree)
+    branches = skeleton.split_branches(tree)
+    assert all(_is_chain(b) for b in branches)
+    assert sum(len(b) for b in branches) + len(sa.bifurcations) == sa.voxel_count
+    ends = _as_set(sa.end_points)
+    assert ends <= {tuple(b[0]) for b in branches} | {tuple(b[-1]) for b in branches}
+
+
+def test_split_branches_empty():
+    assert skeleton.split_branches(np.zeros((3, 3, 3))) == []

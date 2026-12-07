@@ -5,6 +5,8 @@ using numpy only.
 - ``neighbour_count``: number of 26-connected neighbours of every object voxel.
 - ``SkeletonAnalyzer``: classifies skeleton voxels into end points, branch
   voxels and bifurcations by their neighbour count.
+- ``split_branches``: splits a skeleton into branches (chains of voxels
+  between end points and bifurcations), each ordered from one end to the other.
 - ``boundary_mask``: object voxels that touch the background through a face
   (the outer layer of an object), as opposed to inner voxels.
 
@@ -20,7 +22,7 @@ import itertools
 
 import numpy as np
 
-__all__ = ["neighbour_count", "boundary_mask", "SkeletonAnalyzer"]
+__all__ = ["neighbour_count", "boundary_mask", "split_branches", "SkeletonAnalyzer"]
 
 _OFFSETS_26 = [d for d in itertools.product((-1, 0, 1), repeat=3) if d != (0, 0, 0)]
 _OFFSETS_6 = [d for d in _OFFSETS_26 if sum(map(abs, d)) == 1]
@@ -63,6 +65,44 @@ def boundary_mask(data):
     for offset in _OFFSETS_6:
         inner &= _shifted(padded, offset)
     return mask & ~inner
+
+
+def split_branches(skeleton):
+    """
+    Split a one-voxel-thick skeleton (26-connectivity) into branches.
+
+    Bifurcation voxels (3 or more neighbours) are removed; every connected chain
+    of the remaining voxels is one branch. Returns a list of (N, 3) int arrays of
+    voxel indices, each ordered along the branch (from an end, or from any voxel
+    of a closed loop), longest first. Isolated voxels give branches of length 1.
+    The bifurcation voxels themselves are ``SkeletonAnalyzer(skeleton).bifurcations``.
+    """
+    mask = _as_mask(skeleton)
+    chains = mask & (neighbour_count(mask) < 3)
+    left = {tuple(int(c) for c in p) for p in np.argwhere(chains)}
+
+    def neighbours(p):
+        return [q for q in ((p[0] + dx, p[1] + dy, p[2] + dz) for dx, dy, dz in _OFFSETS_26)
+                if q in left]
+
+    # chain ends first (0 or 1 neighbour left), so open chains are walked end to end;
+    # voxels still left after that lie on closed loops
+    order = sorted(left)
+    starts = [p for p in order if len(neighbours(p)) <= 1] + order
+    branches = []
+    for start in starts:
+        if start not in left:
+            continue
+        path = [start]
+        left.discard(start)
+        nxt = neighbours(start)
+        while nxt:
+            path.append(nxt[0])
+            left.discard(nxt[0])
+            nxt = neighbours(nxt[0])
+        branches.append(np.array(path, dtype=np.intp))
+    branches.sort(key=len, reverse=True)
+    return branches
 
 
 class SkeletonAnalyzer:
