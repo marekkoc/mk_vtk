@@ -22,33 +22,7 @@ import argparse
 import tempfile
 from pathlib import Path
 
-import numpy as np
-
-from mk_vtk import mesh_io, render, skeleton, sources
-
-# Tree segments as (start, end) voxel indices (x, y, z).
-SEGMENTS = [
-    ((5, 30, 15), (25, 30, 15)),    # trunk
-    ((25, 30, 15), (40, 18, 15)),   # branch 1
-    ((40, 18, 15), (55, 10, 12)),   # branch 1, continued
-    ((40, 18, 15), (50, 22, 30)),   # sub-branch of branch 1
-    ((25, 30, 15), (45, 45, 22)),   # branch 2
-]
-
-
-def draw_line(volume, start, end):
-    """Set a 26-connected, one-voxel-thick line from start to end (inclusive)."""
-    start, end = np.asarray(start), np.asarray(end)
-    steps = int(np.abs(end - start).max())
-    points = np.rint(np.linspace(start, end, steps + 1)).astype(int)
-    volume[tuple(points.T)] = 1
-
-
-def synthetic_tree(shape=(60, 60, 35)):
-    volume = np.zeros(shape, dtype=np.uint8)
-    for start, end in SEGMENTS:
-        draw_line(volume, start, end)
-    return volume
+from mk_vtk import mesh_io, render, skeleton, sources, synthetic
 
 
 def main():
@@ -59,7 +33,7 @@ def main():
                         help="where to save the surface (default: system temp dir)")
     args = parser.parse_args()
 
-    tree = synthetic_tree()
+    tree = synthetic.tree_skeleton()
     sa = skeleton.SkeletonAnalyzer(tree)
     print(sa)
     print("end points:\n", sa.end_points)

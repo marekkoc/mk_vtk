@@ -22,23 +22,9 @@ import argparse
 import tempfile
 from pathlib import Path
 
-import numpy as np
-
-from mk_vtk import image, render
+from mk_vtk import image, render, synthetic
 
 SPACING = (0.5, 0.5, 1.0)
-
-
-def synthetic_volume(shape=(80, 80, 40), seed=0):
-    """uint8 volume (x, y, z): ball + two tubes = 200, noisy background around 30."""
-    x, y, z = np.indices(shape)
-    ball = (x - 40) ** 2 + (y - 40) ** 2 + ((z - 20) * 2) ** 2 < 15 ** 2
-    tube_x = (y - 40) ** 2 + ((z - 20) * 2) ** 2 < 4 ** 2            # along x
-    tube_d = ((x - y) / np.sqrt(2)) ** 2 + ((z - 30) * 2) ** 2 < 3 ** 2  # diagonal in xy
-    rng = np.random.default_rng(seed)
-    vol = rng.normal(30, 10, size=shape)
-    vol[ball | tube_x | tube_d] = 200
-    return np.clip(vol, 0, 255).astype(np.uint8)
 
 
 def main():
@@ -49,7 +35,7 @@ def main():
                         help="where to save the images (default: system temp dir)")
     args = parser.parse_args()
 
-    vol = synthetic_volume()
+    vol = synthetic.ball_and_tubes(spacing=SPACING)
     image.print_numpy_info(vol, "synthetic volume")
     img = image.from_numpy(vol, spacing=SPACING)
     image.print_info(img, "vtkImageData")
