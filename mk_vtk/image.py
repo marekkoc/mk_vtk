@@ -1,0 +1,234 @@
+"""
+3D image helpers: reading, writing, numpy conversion, info, VOI, resampling, thresholding.
+
+All functions take and return ``vtkImageData`` (except the numpy converters).
+numpy arrays use (x, y, z) axis order, matching ``vtkImageData.GetDimensions()``.
+
+(C) MK & AM
+
+Created: 2018.04.23
+Updated: 2026.12.07
+"""
+
+import numpy as np
+from vtkmodules.util.numpy_support import numpy_to_vtk, vtk_to_numpy
+from vtkmodules.vtkCommonCore import VTK_UNSIGNED_CHAR
+from vtkmodules.vtkCommonDataModel import vtkImageData
+from vtkmodules.vtkImagingCore import vtkExtractVOI, vtkImageReslice
+from vtkmodules.vtkIOImage import (
+    vtkDICOMImageReader,
+    vtkImageReader,
+    vtkNIFTIImageReader,
+    vtkNIFTIImageWriter,
+)
+from vtkmodules.vtkIOLegacy import vtkStructuredPointsReader, vtkStructuredPointsWriter
+
+try:  # VTK >= 9.7: vtkImageThreshold is deprecated
+    from vtkmodules.vtkImagingCore import vtkImageBinaryThreshold
+except ImportError:
+    vtkImageBinaryThreshold = None
+    from vtkmodules.vtkImagingCore import vtkImageThreshold
+
+__all__ = [
+    "read_dicom",
+    "read_raw",
+    "read_vtk",
+    "read_nifti",
+    "write_vtk",
+    "write_nifti",
+    "to_numpy",
+    "from_numpy",
+    "print_info",
+    "print_numpy_info",
+    "extract_voi",
+    "resample",
+    "threshold_upper",
+]
+
+
+# --- Readers -----------------------------------------------------------------
+
+def read_dicom(folder):
+    """Read a DICOM series from a folder."""
+    reader = vtkDICOMImageReader()
+    reader.SetDirectoryName(str(folder))
+    reader.Update()
+    return reader.GetOutput()
+
+
+def read_raw(filename, extent=(0, 255, 0, 255, 0, 255), spacing=(1.0, 1.0, 1.0),
+             origin=(0.0, 0.0, 0.0), scalar_type=VTK_UNSIGNED_CHAR, big_endian=False):
+    """
+    Read a headerless RAW volume (one scalar component).
+
+    Voxels are read in file order, x fastest (no y flip), so the result matches
+    ``np.fromfile(...).reshape(shape, order="F")``.
+    """
+    reader = vtkImageReader()
+    reader.FileLowerLeftOn()
+    reader.SetDataScalarType(scalar_type)
+    reader.SetFileDimensionality(3)
+    reader.SetDataExtent(*extent)
+    reader.SetDataSpacing(*spacing)
+    reader.SetDataOrigin(*origin)
+    reader.SetNumberOfScalarComponents(1)
+    if big_endian:
+        reader.SetDataByteOrderToBigEndian()
+    else:
+        reader.SetDataByteOrderToLittleEndian()
+    reader.SetFileName(str(filename))
+    reader.Update()
+    return reader.GetOutput()
+
+
+def read_vtk(filename):
+    """Read a legacy VTK structured points file (.vtk)."""
+    reader = vtkStructuredPointsReader()
+    reader.SetFileName(str(filename))
+    reader.Update()
+    return reader.GetOutput()
+
+
+def read_nifti(filename, with_reader=False):
+    """
+    Read a NIfTI file (.nii, .nii.gz).
+
+    With ``with_reader=True`` returns ``(image, reader)``; pass the reader to
+    ``write_nifti(..., header_from=reader)`` to keep the original header.
+    """
+    reader = vtkNIFTIImageReader()
+    reader.SetFileName(str(filename))
+    reader.Update()
+    image = reader.GetOutput()
+    return (image, reader) if with_reader else image
+
+
+# --- Writers -----------------------------------------------------------------
+
+def write_vtk(image, filename):
+    """Write an image as a legacy VTK structured points file (.vtk)."""
+    writer = vtkStructuredPointsWriter()
+    writer.SetInputData(image)
+    writer.SetFileName(str(filename))
+    writer.Write()
+
+
+def write_nifti(image, filename, header_from=None):
+    """
+    Write an image as NIfTI (.nii, .nii.gz).
+
+    ``header_from``: a ``vtkNIFTIImageReader`` whose header, qfac and
+    q/s-form matrices are copied to the output file.
+    """
+    writer = vtkNIFTIImageWriter()
+    writer.SetInputData(image)
+    writer.SetFileName(str(filename))
+    if header_from is not None:
+        writer.SetNIFTIHeader(header_from.GetNIFTIHeader())
+        writer.SetQFac(header_from.GetQFac())
+        writer.SetTimeDimension(header_from.GetTimeDimension())
+        writer.SetQFormMatrix(header_from.GetQFormMatrix())
+        writer.SetSFormMatrix(header_from.GetSFormMatrix())
+    writer.Write()
+
+
+# --- numpy conversion --------------------------------------------------------
+
+def to_numpy(image):
+    """Return the scalars of a 3D ``vtkImageData`` as a numpy array of shape (x, y, z)."""
+    nx, ny, nz = image.GetDimensions()
+    array = vtk_to_numpy(image.GetPointData().GetScalars())
+    return array.reshape(nx, ny, nz, order="F")
+
+
+def from_numpy(array, spacing=(1.0, 1.0, 1.0), origin=(0.0, 0.0, 0.0)):
+    """
+    Create a ``vtkImageData`` from a 3D numpy array of shape (x, y, z).
+
+    The VTK scalar type follows the numpy dtype; the data is copied.
+    """
+    array = np.asarray(array)
+    if array.ndim != 3:
+        raise ValueError(f"expected a 3D array, got shape {array.shape}")
+    scalars = numpy_to_vtk(array.ravel(order="F"), deep=True)
+    image = vtkImageData()
+    image.SetDimensions(*array.shape)
+    image.SetSpacing(*spacing)
+    image.SetOrigin(*origin)
+    image.GetPointData().SetScalars(scalars)
+    return image
+
+
+# --- Info --------------------------------------------------------------------
+
+def print_info(image, name="VTK image"):
+    """Print basic geometry and type information about a ``vtkImageData``."""
+    title = f"*** {name} ***"
+    print(len(title) * "*")
+    print(title)
+    print(len(title) * "*")
+    print("* data dimension =", image.GetDataDimension())
+    print("* voxel type     =", image.GetScalarTypeAsString())
+    print("* dimensions     =", image.GetDimensions())
+    print("* spacing        =", image.GetSpacing())
+    print("* origin         =", image.GetOrigin())
+    print("* extent         =", image.GetExtent())
+    print("* bounds         =", image.GetBounds())
+    print("* points         =", image.GetNumberOfPoints())
+    print("* diagonal       =", image.GetLength())
+
+
+def print_numpy_info(array, name="numpy array"):
+    """Print min, max, mean, dtype and shape of a numpy array."""
+    print(f"*** {name} ***: min={array.min()}, max={array.max()}, "
+          f"mean={array.mean():.2f}, dtype={array.dtype}, shape={array.shape}")
+
+
+# --- Processing --------------------------------------------------------------
+
+def extract_voi(image, region, sample_rate=(1, 1, 1)):
+    """Extract a volume of interest; ``region = (x0, x1, y0, y1, z0, z1)`` in voxel indices."""
+    voi = vtkExtractVOI()
+    voi.SetInputData(image)
+    voi.SetVOI(*region)
+    voi.SetSampleRate(*sample_rate)
+    voi.Update()
+    return voi.GetOutput()
+
+
+_INTERPOLATION = {
+    "nearest": "SetInterpolationModeToNearestNeighbor",
+    "linear": "SetInterpolationModeToLinear",
+    "cubic": "SetInterpolationModeToCubic",
+}
+
+
+def resample(image, spacing=(1.0, 1.0, 1.0), method="cubic"):
+    """Resample an image to a new voxel spacing; ``method``: 'nearest', 'linear' or 'cubic'."""
+    if method not in _INTERPOLATION:
+        raise ValueError(f"method must be one of {list(_INTERPOLATION)}, got {method!r}")
+    reslice = vtkImageReslice()
+    reslice.SetInputData(image)
+    reslice.SetOutputSpacing(*spacing)
+    reslice.SetOutputOrigin(image.GetOrigin())
+    getattr(reslice, _INTERPOLATION[method])()
+    reslice.Update()
+    return reslice.GetOutput()
+
+
+def threshold_upper(image, lower, in_value=255, out_value=0):
+    """Set voxels >= ``lower`` to ``in_value`` and the rest to ``out_value``."""
+    if vtkImageBinaryThreshold is not None:
+        th = vtkImageBinaryThreshold()
+        th.SetThresholdFunction(vtkImageBinaryThreshold.THRESHOLD_UPPER)
+        th.SetLowerThreshold(lower)
+    else:
+        th = vtkImageThreshold()
+        th.ThresholdByUpper(lower)
+    th.SetInputData(image)
+    th.SetInValue(in_value)
+    th.SetOutValue(out_value)
+    th.ReplaceInOn()
+    th.ReplaceOutOn()
+    th.Update()
+    return th.GetOutput()
