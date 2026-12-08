@@ -7,7 +7,7 @@
 Created on Sat Jul  6 22:37:11 2019
 @author: mk
 
-(C) MK & AM
+(C) MK
 
 C: 2019.07.06
 M: 2019.07.10

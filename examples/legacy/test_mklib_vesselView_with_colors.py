@@ -4,7 +4,7 @@
 ******************************************************************************************
 
 Angio3D
-(C) MK & AM
+(C) MK
 
 VesselView - soft to 3D visualization of numerical vascular tree described in *.ves file.
 

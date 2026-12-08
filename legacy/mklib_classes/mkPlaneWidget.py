@@ -6,7 +6,7 @@
 Created on Mon Jul  8 17:52:34 2019
 @author: marek
 
-(C) MK & AM
+(C) MK
 
 C: 2019.07.08
 M: 2019.07.08

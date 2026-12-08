@@ -6,7 +6,7 @@ The module to read, save and convert vtkImage to/from Numpy N-D array.
 Created on Sat Jul  6 21:51:13 2019
 @author: mk
 
-(C) MK & AM
+(C) MK
 
 C: 2019.07.06
 M: 2019.07.10

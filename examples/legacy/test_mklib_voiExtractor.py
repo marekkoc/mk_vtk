@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 #vim: set ff=unix:
 """
-(C) MK & AM
+(C) MK
 
 C: 2018.04.24
 M: 2018.04.24

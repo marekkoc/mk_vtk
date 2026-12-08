@@ -6,7 +6,7 @@ A module with definition and testing mkVoxel class.
 Created on Sat Jun 22 13:21:11 2019
 @author: mk
 
-(C) MK & AM
+(C) MK
 
 C: 2019.06.22
 M: 2019.07.10

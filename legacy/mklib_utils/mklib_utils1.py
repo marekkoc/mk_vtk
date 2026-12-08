@@ -6,7 +6,7 @@ Plik z funkcjami pomocniczymi, szerokiego, ogolnego zastosowania.
 Created on Tue Jun 18 14:17:54 2019
 @author: marek
 
-(C) MK & AM
+(C) MK
 
 C: 2019.06.18
 M: 2019.06.26

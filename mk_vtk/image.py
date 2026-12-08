@@ -6,7 +6,7 @@ magnitude) and iso-surfaces.
 All functions take and return ``vtkImageData`` (except the numpy converters).
 numpy arrays use (x, y, z) axis order, matching ``vtkImageData.GetDimensions()``.
 
-(C) MK & AM
+(C) MK
 
 Created: 2018.04.23
 Updated: 2026.12.07

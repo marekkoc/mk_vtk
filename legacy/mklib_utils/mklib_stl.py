@@ -121,7 +121,7 @@ def stlSaveSTLFileFromVertclesAndFaces(vc,fc, fname, VOX=1, sh=False):
     VOX - rozmiar woksela,
     sh - wypisywanie postepu zapisu do pliku STL.
     
-    (C) MK & AM
+    (C) MK
 
     C: 2019.06.16
     M: 2019.06.14

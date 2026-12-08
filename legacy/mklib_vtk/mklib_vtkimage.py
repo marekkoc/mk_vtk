@@ -3,7 +3,7 @@
 """
 Convertion among datatypes (VTK, Numpy).
 
-(C) MK & AM
+(C) MK
 
 C: 2018.04.23
 M: 2018.06.20

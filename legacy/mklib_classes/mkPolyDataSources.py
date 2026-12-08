@@ -7,7 +7,7 @@ Poly data sources.
 Created on Fri Jul 12 16:52:15 2019
 @author: marek
 
-(C) MK & AM
+(C) MK
 
 C: 2019.07.12
 M: 2019.07.12

@@ -6,7 +6,7 @@ A module with util function class.
 Created on Thu Jul 11 22:46:15 2019
 @author: mk
 
-(C) MK & AM
+(C) MK
 
 C: 2019.07.11
 M: 2019.07.11

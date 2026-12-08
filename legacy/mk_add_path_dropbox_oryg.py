@@ -5,7 +5,7 @@
 === Angio 3D - Add default paths ===
 ====================================
 
-(C) MKocinski & AMaterka
+(C) MKocinski
 
 Created: 23.01.2017
 Modified: 17.11.2017

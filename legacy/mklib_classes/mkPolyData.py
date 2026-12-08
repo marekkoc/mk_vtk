@@ -7,7 +7,7 @@ A module with implemented basic and the most common poly data operations.
 Created on Thu Jul  4 11:26:57 2019
 @author: marek
 
-(C) MK & AM
+(C) MK
 
 C: 2019.07.04
 M: 2019.07.04

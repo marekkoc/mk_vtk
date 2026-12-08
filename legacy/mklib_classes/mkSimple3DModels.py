@@ -6,7 +6,7 @@ Rysujemy modele na podstawie listy punktow. Modele sa niezalezne od obrazu (nie 
 Created on Tue Jul  9 12:26:30 2019
 @author: marek
 
-(C) MK & AM
+(C) MK
 
 C: 2019.07.09
 M: 2019.07.10

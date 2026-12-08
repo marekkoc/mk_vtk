@@ -3,7 +3,7 @@ Reading and writing surfaces (vtkPolyData): STL, legacy VTK (.vtk) and XML VTK (
 
 ``.vtp`` files can be opened in ParaView and in browser viewers such as vtk.js.
 
-(C) MK & AM
+(C) MK
 
 Created: 2019.02.20
 Updated: 2026.12.07

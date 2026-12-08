@@ -3,7 +3,7 @@ Connected-component labelling of 3D binary images (needs scipy: ``mk_vtk[full]``
 
 Connectivity: 1 = 6 face neighbours, 2 = 18 (faces + edges), 3 = 26 (faces + edges + corners).
 
-(C) MK & AM
+(C) MK
 
 Created: 2019.06.18
 Updated: 2026.12.07

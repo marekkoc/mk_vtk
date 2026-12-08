@@ -6,7 +6,7 @@ Klasa do zapisywania obrazow.
 Created on Wed Jun 26 11:15:54 2019
 @author: marek
 
-(C) MK & AM
+(C) MK
 
 C: 2019.06.26
 M: 2019.06.26

@@ -136,7 +136,14 @@ analysis). A list of related publications will be added here; until then see
 
 ## Licence
 
-Not decided yet (TBD).
+[BSD 3-Clause](LICENSE): free to use, change and share, also in research and
+teaching; keep the copyright notice and do not use the author's name to promote
+derived products.
+
+## Acknowledgements
+
+The library grew out of research projects with prof. Andrzej Materka
+(Lodz University of Technology), co-author of the related publications.
 
 ## Author
 

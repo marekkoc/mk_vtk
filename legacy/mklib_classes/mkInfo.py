@@ -6,7 +6,7 @@ A class to set info structures about a project working directory.
 Created on Mon Aug 26 15:51:40 2019
 @author: marek
 
-(C) MK & AM
+(C) MK
 
 C: 2019.08.26
 M: 2019.08.26

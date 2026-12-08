@@ -6,7 +6,7 @@ Binary objects labelling class.
 Created on Tue Jun 18 15:27:28 2019
 @author: marek
 
-(C) MK & AM
+(C) MK
 
 C: 2019.06.18
 M: 2019.08.22

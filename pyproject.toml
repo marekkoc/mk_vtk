@@ -3,6 +3,8 @@ name = "mk_vtk"
 version = "0.1.0"
 description = "Python helpers on top of VTK 9 for 3D medical images, surfaces and vessel skeletons."
 readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
     "vtk>=9.3",

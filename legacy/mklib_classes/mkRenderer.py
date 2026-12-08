@@ -7,7 +7,7 @@ A module to create and test VTK library rendering process.
 Created on Wed Jul  3 16:31:02 2019
 @author: marek
 
-(C) MK & AM
+(C) MK
 
 C: 2019.07.03
 M: 2019.08.22

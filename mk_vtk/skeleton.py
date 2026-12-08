@@ -12,7 +12,7 @@ using numpy only.
 
 Arrays use (x, y, z) axis order, as in ``image.to_numpy``.
 
-(C) MK & AM
+(C) MK
 
 Created: 2019.06.28
 Updated: 2026.12.07

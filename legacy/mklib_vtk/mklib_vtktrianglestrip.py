@@ -6,7 +6,7 @@ A script with definition of rendering functions VTK scripts.
 
 script name: mk_vtk_rendering.py
 
-(C) MK & AM
+(C) MK
 
 C: 2018.03.24
 M: 2019.04.11

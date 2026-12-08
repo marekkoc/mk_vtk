@@ -6,7 +6,7 @@ A module with definition and testing of mkSurface class.
 Created on Tue Jun 25 15:43:39 2019
 @author: marek
 
-(C) MK & AM
+(C) MK
 
 C: 2019.06.25
 M: 2019.07.11

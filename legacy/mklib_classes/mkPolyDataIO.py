@@ -6,7 +6,7 @@ The module to deal with I/O operations on poyl datas.
 Created on Sat Jul  6 14:01:17 2019
 @author: mk
 
-(C) MK & AM
+(C) MK
 
 C: 2019.07.06
 M: 2019.07.07

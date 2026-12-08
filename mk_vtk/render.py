@@ -8,7 +8,7 @@ Typical use::
     r.add(actor(poly, color=(1, 0, 0)), axes(scale=10))
     r.show()
 
-(C) MK & AM
+(C) MK
 
 Created: 2018.03.24
 Updated: 2026.12.08

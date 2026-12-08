@@ -4,7 +4,7 @@ vtkPolyData helpers: info, colors, cleaning, triangulation, appending, outline, 
 Functions return new ``vtkPolyData`` objects; only ``set_colors`` and
 ``delete_cell`` modify their input in place (and return it for convenience).
 
-(C) MK & AM
+(C) MK
 
 Created: 2019.06.14
 Updated: 2026.12.07

@@ -1,6 +1,6 @@
 # mk_vtk — Vision
 
-Created: 2026-12-07 · Updated: 2026-12-07
+Created: 2026-12-07 · Updated: 2026-12-08
 
 This document describes what `mk_vtk` is, who it is for, what it will and will not do,
 and the rules the repository follows. It guides the ongoing refactoring before the
@@ -108,4 +108,4 @@ A browser viewer, if built, will be a **separate project**.
   4. Fix and run the examples one by one; add tests.
   5. Write the README and the tutorial.
   6. Publish the repository on GitHub.
-- **Licence:** TBD.
+- **Licence:** BSD 3-Clause (`LICENSE`), as VTK; a `CITATION.cff` asks to cite the related publications.

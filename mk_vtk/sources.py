@@ -2,7 +2,7 @@
 Simple geometry sources returning vtkPolyData: points, lines, triangles, meshes,
 cubes, spheres, tubes, triangle strips and the blocky surface of a voxel mask.
 
-(C) MK & AM
+(C) MK
 
 Created: 2019.06.14
 Updated: 2026.12.08

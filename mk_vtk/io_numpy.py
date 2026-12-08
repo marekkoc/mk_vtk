@@ -6,7 +6,7 @@ nibabel), NumPy (.npy), headerless RAW (.raw), MATLAB (.mat; needs scipy) and
 VES vessel-tree text files (.ves). ``save_nifti`` writes NIfTI with nibabel.
 Optional dependencies are installed with ``mk_vtk[full]``.
 
-(C) MK & AM
+(C) MK
 
 Created: 2019.05.30
 Updated: 2026.12.07

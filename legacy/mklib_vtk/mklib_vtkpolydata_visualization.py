@@ -9,7 +9,7 @@ Some of functions, in witch any objects are build, were moved to a newly created
 
 script name: mk_vtkpolydata.py
 
-(C) MK & AM
+(C) MK
 
 C: 2018.04.13
 M: 2018.06.14
