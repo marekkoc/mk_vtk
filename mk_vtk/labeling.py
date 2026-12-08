@@ -6,7 +6,7 @@ Connectivity: 1 = 6 face neighbours, 2 = 18 (faces + edges), 3 = 26 (faces + edg
 (C) MK
 
 Created: 2019.06.18
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 import numpy as np

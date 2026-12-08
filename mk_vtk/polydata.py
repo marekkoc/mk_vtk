@@ -7,7 +7,7 @@ Functions return new ``vtkPolyData`` objects; only ``set_colors`` and
 (C) MK
 
 Created: 2019.06.14
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 import numpy as np

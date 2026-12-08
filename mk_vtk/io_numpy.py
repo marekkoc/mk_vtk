@@ -9,7 +9,7 @@ Optional dependencies are installed with ``mk_vtk[full]``.
 (C) MK
 
 Created: 2019.05.30
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 from pathlib import Path

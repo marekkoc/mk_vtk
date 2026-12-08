@@ -6,7 +6,7 @@ Reading and writing surfaces (vtkPolyData): STL, legacy VTK (.vtk) and XML VTK (
 (C) MK
 
 Created: 2019.02.20
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 from vtkmodules.vtkFiltersGeometry import vtkGeometryFilter

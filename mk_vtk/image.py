@@ -9,7 +9,7 @@ numpy arrays use (x, y, z) axis order, matching ``vtkImageData.GetDimensions()``
 (C) MK
 
 Created: 2018.04.23
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 import numpy as np
