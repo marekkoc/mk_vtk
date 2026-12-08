@@ -385,9 +385,11 @@ vector of `vectors` (N, 3); the arrow length is `scale` times the vector length.
 
 X (red), Y (green), Z (blue) axes at `position`; `scale` is a number or 3 values.
 
-### `render.labels(poly)`
+### `render.labels(poly, values=None)`
 
-2D actor showing the id of every point of `poly`.
+2D actor showing a label at every point of `poly`: the point id, or with
+`values` (N,) the point's value (whole numbers without decimals), e.g.
+branch numbers at the middle points of the branches.
 
 ## `mk_vtk.viewers`
 

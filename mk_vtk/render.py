@@ -11,7 +11,7 @@ Typical use::
 (C) MK & AM
 
 Created: 2018.03.24
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 from pathlib import Path
@@ -23,6 +23,7 @@ from vtkmodules.util.numpy_support import numpy_to_vtk
 import vtkmodules.vtkInteractionStyle  # noqa: F401
 import vtkmodules.vtkRenderingFreeType  # noqa: F401
 import vtkmodules.vtkRenderingOpenGL2  # noqa: F401
+from vtkmodules.vtkCommonCore import vtkStringArray
 from vtkmodules.vtkCommonDataModel import vtkPolyData
 from vtkmodules.vtkCommonTransforms import vtkTransform
 from vtkmodules.vtkFiltersCore import vtkGlyph3D
@@ -288,11 +289,36 @@ def axes(position=(0.0, 0.0, 0.0), scale=(1.0, 1.0, 1.0)):
     return a
 
 
-def labels(poly):
-    """2D actor showing the id of every point of ``poly``."""
+def labels(poly, values=None):
+    """
+    2D actor showing a label at every point of ``poly``: the point id, or with
+    ``values`` (N,) the point's value (whole numbers without decimals), e.g.
+    branch numbers at the middle points of the branches.
+    """
     mapper = vtkLabeledDataMapper()
-    mapper.SetInputData(poly)
-    mapper.SetLabelModeToLabelIds()
+    if values is None:
+        mapper.SetInputData(poly)
+        mapper.SetLabelModeToLabelIds()
+    else:
+        values = np.asarray(values).reshape(-1)
+        if len(values) != poly.GetNumberOfPoints():
+            raise ValueError(f"expected {poly.GetNumberOfPoints()} values, got {len(values)}")
+        if not np.issubdtype(values.dtype, np.number):
+            strings = [str(v) for v in values]
+        elif np.all(np.mod(values, 1) == 0):
+            strings = [str(int(v)) for v in values]
+        else:
+            strings = [f"{v:g}" for v in values]
+        texts = vtkStringArray()
+        texts.SetName("labels")
+        for text in strings:
+            texts.InsertNextValue(text)
+        labelled = vtkPolyData()
+        labelled.SetPoints(poly.GetPoints())  # the input poly is not changed
+        labelled.GetPointData().AddArray(texts)
+        mapper.SetInputData(labelled)
+        mapper.SetLabelModeToLabelFieldData()
+        mapper.SetFieldDataName("labels")
     a = vtkActor2D()
     a.SetMapper(mapper)
     return a

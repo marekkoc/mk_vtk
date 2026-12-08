@@ -203,6 +203,7 @@ Without the data the example stops with a message saying where it looked
 | 10 | `bg01/...` (3 files, see the example) | segmented vessels and their skeleton |
 | 11 | `tof/tof_58.mat`, `tof/tof_66.mat`, `tof/tof_2_22_34_37_58_66-COM.stl` | centrelines of two vessels from a TOF angiogram and the vessel surface |
 | 12 | `normal01/normal01_4000_036.ves`, `normal01/vtree_tra.ves` | the vessel tree model of example 05 as segments with radii |
+| 13 | the two `.ves` files of example 12, `normal01/vtree_tra_con-br37-48.npy` | a path of 12 connected branches in the tree |
 
 ```bash
 export MK_VTK_DATA=/path/to/data     # or: --data-dir /path/to/data
@@ -332,7 +333,26 @@ part of the tree), and `--output-dir` saves the tubes as `.vtp` and `.stl`.
 
 Run: `uv run python examples/12_ves_vessel_tree.py --file vtree_tra --colors random`
 
-## 16. Exporting for the browser
+## 16. A path of branches with labels — example 13
+
+![example 13](img/13_vessel_path.png)
+
+Twelve connected branches (37 → 48, each the child of the previous one) of the thick
+part of the tree, stored as a table: one row per branch with its number, parent,
+child, start and end points (voxels) and radius. The path is drawn as tubes, one
+colour per branch, on top of the transparent tree, and `render.labels` writes the
+branch numbers at the middle points:
+
+```python
+path = io_numpy.load("vtree_tra_con-br37-48.npy")     # (12, 20)
+branch, starts, ends, radii = path[:, 0].astype(int), path[:, 10:13], path[:, 13:16], path[:, -1]
+r.add(render.actor(sources.tubes(starts, ends, radii, values=np.arange(12)), scalars=True),
+      render.labels(sources.points((starts + ends) / 2), values=branch))
+```
+
+Run: `uv run python examples/13_vessel_path.py --output-dir out`
+
+## 17. Exporting for the browser
 
 `.vti` (images) and `.vtp` (surfaces, lines) are VTK XML files that ParaView and
 browser libraries such as [vtk.js](https://kitware.github.io/vtk-js/) can open:
@@ -342,7 +362,7 @@ image.write_vti(img, "volume.vti")
 mesh_io.write_vtp(surface, "surface.vtp")
 ```
 
-## 17. Getting help
+## 18. Getting help
 
 - `uv run python examples/NN_name.py --help`: options of an example;
 - `uv run python -m pydoc mk_vtk.image`: documentation of a module in the terminal

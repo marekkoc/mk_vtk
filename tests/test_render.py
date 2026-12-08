@@ -2,7 +2,7 @@
 Tests for mk_vtk.render: offscreen rendering to PNG, no window is opened.
 
 Created: 2026.12.07
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 import numpy as np
@@ -52,6 +52,21 @@ def test_add_accepts_actors_and_polydata(renderer):
         (0, 0, 0), (1, 0, 0), (0, 1, 0))))
     assert renderer.renderer.GetViewProps().GetNumberOfItems() == 3
     renderer.render()
+
+
+def test_labels_with_values(renderer):
+    line = sources.polyline([(0, 0, 0), (1, 0, 0), (2, 0, 0)])
+    a = render.labels(line, values=[37.0, 38, 39])
+    texts = a.GetMapper().GetInput().GetPointData().GetAbstractArray("labels")
+    assert [texts.GetValue(i) for i in range(3)] == ["37", "38", "39"]
+    b = render.labels(line, values=[0.5, 1, 2])
+    texts = b.GetMapper().GetInput().GetPointData().GetAbstractArray("labels")
+    assert [texts.GetValue(i) for i in range(3)] == ["0.5", "1", "2"]
+    assert line.GetPointData().GetNumberOfArrays() == 0  # input unchanged
+    renderer.add(a)
+    renderer.render()
+    with pytest.raises(ValueError):
+        render.labels(line, values=[1, 2])
 
 
 def test_spheres_from_array_and_polydata(renderer):
