@@ -163,10 +163,19 @@ def write_vti(image, filename, compress=True):
 # --- numpy conversion --------------------------------------------------------
 
 def to_numpy(image):
-    """Return the scalars of a 3D ``vtkImageData`` as a numpy array of shape (x, y, z)."""
+    """
+    Return the scalars of a 3D ``vtkImageData`` as a numpy array of shape (x, y, z),
+    or (x, y, z, C) for C > 1 components per voxel (e.g. RGB, vectors).
+    """
+    scalars = image.GetPointData().GetScalars()
+    if scalars is None:
+        raise ValueError("image has no scalars")
     nx, ny, nz = image.GetDimensions()
-    array = vtk_to_numpy(image.GetPointData().GetScalars())
-    return array.reshape(nx, ny, nz, order="F")
+    array = vtk_to_numpy(scalars)
+    n_comp = scalars.GetNumberOfComponents()
+    if n_comp == 1:
+        return array.reshape(nx, ny, nz, order="F")
+    return array.reshape(nx, ny, nz, n_comp, order="F")
 
 
 def from_numpy(array, spacing=(1.0, 1.0, 1.0), origin=(0.0, 0.0, 0.0)):

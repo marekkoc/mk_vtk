@@ -39,6 +39,28 @@ def test_from_numpy_bool_mask_becomes_uint8(volume):
     np.testing.assert_array_equal(out, mask.astype(np.uint8))
 
 
+def test_to_numpy_rgb_image():
+    from vtkmodules.util.numpy_support import numpy_to_vtk
+    from vtkmodules.vtkCommonDataModel import vtkImageData
+
+    rgb = np.arange(4 * 5 * 6 * 3, dtype=np.uint8).reshape(4, 5, 6, 3)
+    img = vtkImageData()
+    img.SetDimensions(4, 5, 6)
+    flat = rgb.reshape(-1, 3, order="F")  # x fastest, one row (R, G, B) per voxel
+    img.GetPointData().SetScalars(numpy_to_vtk(flat, deep=True))
+    assert img.GetScalarComponentAsDouble(3, 1, 2, 2) == rgb[3, 1, 2, 2]
+    np.testing.assert_array_equal(image.to_numpy(img), rgb)
+
+
+def test_to_numpy_rejects_image_without_scalars():
+    from vtkmodules.vtkCommonDataModel import vtkImageData
+
+    img = vtkImageData()
+    img.SetDimensions(2, 2, 2)
+    with pytest.raises(ValueError, match="no scalars"):
+        image.to_numpy(img)
+
+
 def test_from_numpy_rejects_2d():
     with pytest.raises(ValueError):
         image.from_numpy(np.zeros((3, 3)))

@@ -69,7 +69,8 @@ Write an image as an XML VTK file (.vti), e.g. for ParaView or vtk.js.
 
 ### `image.to_numpy(image)`
 
-Return the scalars of a 3D `vtkImageData` as a numpy array of shape (x, y, z).
+Return the scalars of a 3D `vtkImageData` as a numpy array of shape (x, y, z),
+or (x, y, z, C) for C > 1 components per voxel (e.g. RGB, vectors).
 
 ### `image.from_numpy(array, spacing=(1.0, 1.0, 1.0), origin=(0.0, 0.0, 0.0))`
 
