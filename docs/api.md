@@ -451,12 +451,14 @@ the object. Background voxels get 0. Returns an int array of the input shape.
 
 For every object voxel (value > 0): how many separate branches meet at it.
 
-The 26 neighbours of the voxel are split into groups, joining two neighbours
-when they share a face; every group is one branch. Unlike `neighbour_count`,
-a voxel in a staircase step (a face and a diagonal neighbour on the same side)
-gets 2, not 3. Isolated voxels get 0, branch ends 1, voxels inside a branch 2,
-bifurcations 3 or more. Background voxels get 0. Returns an int array of the
-input shape.
+The object is taken as a graph of 26-connected voxels without redundant
+diagonal edges: the edge between two voxels is dropped when a third object
+voxel next to both gives a path of two shorter steps (connectivity does not
+change). The branch count is the number of edges left at the voxel. Unlike
+`neighbour_count`, a voxel in a staircase step (a face and a diagonal
+neighbour on the same side) gets 2, not 3. Isolated voxels get 0, branch
+ends 1, voxels inside a branch 2, bifurcations 3 or more. Background voxels
+get 0. Returns an int array of the input shape.
 
 ### `skeleton.boundary_mask(data)`
 
@@ -467,13 +469,14 @@ Object voxels with at least one of their 6 face neighbours in the background.
 
 Split a one-voxel-thick skeleton (26-connectivity) into branches.
 
-Bifurcation voxels (3 or more branches, see `branch_count`) are removed;
-every connected chain of the remaining voxels is one branch. Returns a list of
-(N, 3) int arrays of voxel indices, each ordered along the branch (from an end,
-or from any voxel of a closed loop), longest first. A chain is walked through
-face neighbours first, so voxels of staircase steps are not skipped. Isolated
-voxels give branches of length 1. The bifurcation voxels themselves are
-`SkeletonAnalyzer(skeleton).bifurcations`.
+The skeleton is taken as the graph described in `branch_count`.
+Bifurcation voxels (3 or more branches) are removed; every connected chain of
+the remaining voxels is one branch, so branches meeting at a bifurcation stay
+separate even when their voxels touch diagonally. Returns a list of (N, 3) int
+arrays of voxel indices, each ordered along the branch (from an end, or from
+any voxel of a closed loop), longest first. Voxels of staircase steps are not
+skipped. Isolated voxels give branches of length 1. The bifurcation voxels
+themselves are `SkeletonAnalyzer(skeleton).bifurcations`.
 
 ### class `skeleton.SkeletonAnalyzer(skeleton)`
 

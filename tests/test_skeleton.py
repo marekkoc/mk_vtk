@@ -153,4 +153,45 @@ def test_y_with_staircase_arm():
     branches = skeleton.split_branches(sk)
     assert [len(b) for b in branches] == [4, 4, 2]
     assert all(_is_chain(b) for b in branches)
-    assert _as_set(branches[1]) == set(arm_up) or _as_set(branches[0]) == set(arm_up)
+    assert _branch_sets(branches) == _branch_sets([stem[:-1], arm_up, arm_down])
+
+
+def _branch_sets(branches):
+    return {frozenset(_as_set(b)) for b in branches}
+
+
+def test_t_junction():
+    trunk_left = [(x, 5, 5) for x in range(1, 5)]
+    trunk_right = [(x, 5, 5) for x in range(6, 9)]
+    arm = [(5, y, 5) for y in range(6, 9)]
+    sk = _skeleton_of(trunk_left + [(5, 5, 5)] + trunk_right + arm)
+    sa = skeleton.SkeletonAnalyzer(sk)
+    assert _as_set(sa.bifurcations) == {(5, 5, 5)}
+    assert _as_set(sa.end_points) == {(1, 5, 5), (8, 5, 5), (5, 8, 5)}
+    branches = skeleton.split_branches(sk)
+    assert all(_is_chain(b) for b in branches)
+    # voxels next to the bifurcation touch diagonally, but the branches stay separate
+    assert _branch_sets(branches) == _branch_sets([trunk_left, trunk_right, arm])
+
+
+def test_cross_junction_with_2x2_core():
+    core = [(5, 5, 5), (5, 6, 5), (6, 5, 5), (6, 6, 5)]
+    arms = [[(4, 4, 5), (3, 3, 5)], [(7, 7, 5), (8, 8, 5)],
+            [(4, 7, 5), (3, 8, 5)], [(7, 4, 5), (8, 3, 5)]]
+    sk = _skeleton_of(core + [p for arm in arms for p in arm])
+    sa = skeleton.SkeletonAnalyzer(sk)
+    assert _as_set(sa.bifurcations) == set(core)
+    assert _as_set(sa.end_points) == {arm[-1] for arm in arms}
+    branches = skeleton.split_branches(sk)
+    assert _branch_sets(branches) == _branch_sets(arms)
+
+
+def test_2x2_loop():
+    square = [(5, 5, 5), (5, 6, 5), (6, 6, 5), (6, 5, 5)]
+    sk = _skeleton_of(square)
+    sa = skeleton.SkeletonAnalyzer(sk)
+    assert sa.summary() == {2: 4}  # no ends, no bifurcations
+    branches = skeleton.split_branches(sk)
+    assert len(branches) == 1 and _as_set(branches[0]) == set(square)
+    assert _is_chain(branches[0])
+    assert np.abs(branches[0][0] - branches[0][-1]).max() == 1  # closed

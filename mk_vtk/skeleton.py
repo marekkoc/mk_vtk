@@ -20,7 +20,6 @@ Created: 2019.06.28
 Updated: 2026.12.08
 """
 
-import functools
 import itertools
 
 import numpy as np
@@ -30,8 +29,18 @@ __all__ = ["neighbour_count", "branch_count", "boundary_mask", "split_branches",
 
 _OFFSETS_26 = [d for d in itertools.product((-1, 0, 1), repeat=3) if d != (0, 0, 0)]
 _OFFSETS_6 = [d for d in _OFFSETS_26 if sum(map(abs, d)) == 1]
-# face neighbours first, then edge and corner neighbours (walking order in split_branches)
-_OFFSETS_NEAREST = sorted(_OFFSETS_26, key=lambda d: sum(map(abs, d)))
+
+
+def _sq(d):
+    return sum(c * c for c in d)
+
+
+# For every neighbour offset b: the offsets c of shortcut voxels. The edge from
+# a voxel to its neighbour b is redundant when a voxel c next to both is in the
+# object and both steps (to c, then from c to b) are shorter than the step to b.
+_SHORTCUTS = [[c for c in _OFFSETS_26
+               if _sq(c) < _sq(b) and _sq(tuple(x - y for x, y in zip(b, c))) < _sq(b)]
+              for b in _OFFSETS_26]
 
 
 def _as_mask(data):
@@ -60,47 +69,28 @@ def neighbour_count(data):
     return np.where(mask, count, 0)
 
 
-@functools.lru_cache(maxsize=None)
-def _components(code):
-    """
-    Number of groups of the neighbours encoded in ``code`` (bit i = ``_OFFSETS_26[i]``)
-    when neighbours are joined only through a shared face.
-    """
-    left = {d for i, d in enumerate(_OFFSETS_26) if code >> i & 1}
-    groups = 0
-    while left:
-        groups += 1
-        stack = [left.pop()]
-        while stack:
-            p = stack.pop()
-            for dx, dy, dz in _OFFSETS_6:
-                q = (p[0] + dx, p[1] + dy, p[2] + dz)
-                if q in left:
-                    left.remove(q)
-                    stack.append(q)
-    return groups
-
-
 def branch_count(data):
     """
     For every object voxel (value > 0): how many separate branches meet at it.
 
-    The 26 neighbours of the voxel are split into groups, joining two neighbours
-    when they share a face; every group is one branch. Unlike ``neighbour_count``,
-    a voxel in a staircase step (a face and a diagonal neighbour on the same side)
-    gets 2, not 3. Isolated voxels get 0, branch ends 1, voxels inside a branch 2,
-    bifurcations 3 or more. Background voxels get 0. Returns an int array of the
-    input shape.
+    The object is taken as a graph of 26-connected voxels without redundant
+    diagonal edges: the edge between two voxels is dropped when a third object
+    voxel next to both gives a path of two shorter steps (connectivity does not
+    change). The branch count is the number of edges left at the voxel. Unlike
+    ``neighbour_count``, a voxel in a staircase step (a face and a diagonal
+    neighbour on the same side) gets 2, not 3. Isolated voxels get 0, branch
+    ends 1, voxels inside a branch 2, bifurcations 3 or more. Background voxels
+    get 0. Returns an int array of the input shape.
     """
     mask = _as_mask(data)
     padded = np.pad(mask, 1)
-    code = np.zeros(mask.shape, dtype=np.int64)
-    for i, offset in enumerate(_OFFSETS_26):
-        code |= _shifted(padded, offset).astype(np.int64) << i
     count = np.zeros(mask.shape, dtype=np.int8)
-    codes, inverse = np.unique(code[mask], return_inverse=True)
-    count[mask] = np.array([_components(int(c)) for c in codes], dtype=np.int8)[inverse]
-    return count
+    for offset, shortcuts in zip(_OFFSETS_26, _SHORTCUTS):
+        edge = _shifted(padded, offset).copy()
+        for c in shortcuts:
+            edge &= ~_shifted(padded, c)
+        count += edge
+    return np.where(mask, count, 0).astype(np.int8)
 
 
 def boundary_mask(data):
@@ -120,26 +110,38 @@ def split_branches(skeleton):
     """
     Split a one-voxel-thick skeleton (26-connectivity) into branches.
 
-    Bifurcation voxels (3 or more branches, see ``branch_count``) are removed;
-    every connected chain of the remaining voxels is one branch. Returns a list of
-    (N, 3) int arrays of voxel indices, each ordered along the branch (from an end,
-    or from any voxel of a closed loop), longest first. A chain is walked through
-    face neighbours first, so voxels of staircase steps are not skipped. Isolated
-    voxels give branches of length 1. The bifurcation voxels themselves are
-    ``SkeletonAnalyzer(skeleton).bifurcations``.
+    The skeleton is taken as the graph described in ``branch_count``.
+    Bifurcation voxels (3 or more branches) are removed; every connected chain of
+    the remaining voxels is one branch, so branches meeting at a bifurcation stay
+    separate even when their voxels touch diagonally. Returns a list of (N, 3) int
+    arrays of voxel indices, each ordered along the branch (from an end, or from
+    any voxel of a closed loop), longest first. Voxels of staircase steps are not
+    skipped. Isolated voxels give branches of length 1. The bifurcation voxels
+    themselves are ``SkeletonAnalyzer(skeleton).bifurcations``.
     """
     mask = _as_mask(skeleton)
-    chains = mask & (branch_count(mask) < 3)
-    left = {tuple(int(c) for c in p) for p in np.argwhere(chains)}
+    voxels = {tuple(int(c) for c in p) for p in np.argwhere(mask)}
+
+    def shifted(p, d):
+        return (p[0] + d[0], p[1] + d[1], p[2] + d[2])
+
+    def edges(p):
+        return [shifted(p, b) for b, shortcuts in zip(_OFFSETS_26, _SHORTCUTS)
+                if shifted(p, b) in voxels
+                and not any(shifted(p, c) in voxels for c in shortcuts)]
+
+    # edges of the whole skeleton, so removing a bifurcation does not join
+    # the voxels of different branches around it
+    graph = {p: edges(p) for p in voxels}
+    left = {p for p, nbrs in graph.items() if len(nbrs) < 3}
 
     def neighbours(p):
-        return [q for q in ((p[0] + dx, p[1] + dy, p[2] + dz) for dx, dy, dz in _OFFSETS_NEAREST)
-                if q in left]
+        return [q for q in graph[p] if q in left]
 
-    # chain ends first (0 or 1 branch), so open chains are walked end to end;
+    # chain ends first (0 or 1 neighbour), so open chains are walked end to end;
     # voxels still left after that lie on closed loops
-    ends = chains & (branch_count(chains) <= 1)
-    starts = [tuple(int(c) for c in p) for p in np.argwhere(ends)] + sorted(left)
+    ordered = sorted(left)
+    starts = [p for p in ordered if len(neighbours(p)) <= 1] + ordered
     branches = []
     for start in starts:
         if start not in left:
