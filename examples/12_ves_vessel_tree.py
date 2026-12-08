@@ -3,8 +3,8 @@ Example 12: a numerical vessel tree model from a ``.ves`` file, drawn as tubes.
 
 A ``.ves`` file has one header line and then one vessel segment per line:
 ``x1 y1 z1 x2 y2 z2 r`` (start, end and radius, in metres). ``normal01_4000_036.ves``
-is a full tree (7999 segments, 4000 end points); ``vtree_tra.ves`` is its first
-49 segments.
+is a full tree (7999 segments, 4000 end points); ``vtree_tra.ves`` holds its
+49 segments with radius >= 2 voxels (the thick part of the tree).
 
 The coordinates are converted to voxels of the 256^3 image that was simulated from
 the tree (as in the MRISimulator program, 2008): the scene is a cube of side
@@ -76,7 +76,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     parser.add_argument("--data-dir", type=Path, help="folder that contains normal01/")
     parser.add_argument("--file", choices=list(DATA), default="normal01_4000_036",
-                        help="tree to show (default: normal01_4000_036, the full tree)")
+                        help="tree to show: normal01_4000_036 (default, the full tree) "
+                             "or vtree_tra (its segments with radius >= 2 voxels)")
     parser.add_argument("--colors", choices=["radius", "random"], default="radius",
                         help="colour by radius or a random colour per segment (default: radius)")
     parser.add_argument("--sides", type=int, default=8, help="sides of every tube (default: 8)")

@@ -327,8 +327,8 @@ r.add(render.actor(tree, scalars=True))             # coloured by radius
 ```
 
 `--colors random` gives every segment its own colour (`values=` of `sources.tubes`),
-`--file vtree_tra` shows only the first 49 segments, and `--output-dir` saves the
-tubes as `.vtp` and `.stl`.
+`--file vtree_tra` shows only the 49 segments with radius ≥ 2 voxels (the thick
+part of the tree), and `--output-dir` saves the tubes as `.vtp` and `.stl`.
 
 Run: `uv run python examples/12_ves_vessel_tree.py --file vtree_tra --colors random`
 
