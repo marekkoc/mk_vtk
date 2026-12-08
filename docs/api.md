@@ -75,7 +75,8 @@ Return the scalars of a 3D `vtkImageData` as a numpy array of shape (x, y, z).
 
 Create a `vtkImageData` from a 3D numpy array of shape (x, y, z).
 
-The VTK scalar type follows the numpy dtype; the data is copied.
+The VTK scalar type follows the numpy dtype (a bool mask becomes uint8 0/1);
+the data is copied.
 
 ### `image.print_info(image, name='VTK image')`
 

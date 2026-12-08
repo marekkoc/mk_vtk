@@ -173,11 +173,14 @@ def from_numpy(array, spacing=(1.0, 1.0, 1.0), origin=(0.0, 0.0, 0.0)):
     """
     Create a ``vtkImageData`` from a 3D numpy array of shape (x, y, z).
 
-    The VTK scalar type follows the numpy dtype; the data is copied.
+    The VTK scalar type follows the numpy dtype (a bool mask becomes uint8 0/1);
+    the data is copied.
     """
     array = np.asarray(array)
     if array.ndim != 3:
         raise ValueError(f"expected a 3D array, got shape {array.shape}")
+    if array.dtype == bool:  # VTK has no bool type
+        array = array.astype(np.uint8)
     scalars = numpy_to_vtk(array.ravel(order="F"), deep=True)
     image = vtkImageData()
     image.SetDimensions(*array.shape)

@@ -2,7 +2,7 @@
 Tests for mk_vtk.image on small synthetic volumes.
 
 Created: 2026.12.07
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 import numpy as np
@@ -30,6 +30,13 @@ def test_numpy_roundtrip_keeps_values_shape_and_dtype(volume):
 def test_voxel_index_matches_vtk_point(volume):
     img = image.from_numpy(volume)
     assert img.GetScalarComponentAsDouble(3, 1, 2, 0) == volume[3, 1, 2]
+
+
+def test_from_numpy_bool_mask_becomes_uint8(volume):
+    mask = volume > 50
+    out = image.to_numpy(image.from_numpy(mask))
+    assert out.dtype == np.uint8
+    np.testing.assert_array_equal(out, mask.astype(np.uint8))
 
 
 def test_from_numpy_rejects_2d():
