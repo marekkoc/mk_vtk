@@ -37,8 +37,8 @@ def main():
     sa = skeleton.SkeletonAnalyzer(tree)
     print(sa)
     print("end points:\n", sa.end_points)
-    # Near a junction several voxels can touch 3+ others, so one bifurcation
-    # may show up as a small cluster of voxels.
+    # Voxels are classified by branch count, so staircase steps are not
+    # bifurcations; a thick junction (e.g. a 2x2 core) gives a small cluster.
     print("bifurcation voxels:\n", sa.bifurcations)
 
     voxels = sources.voxel_surface(tree)

@@ -25,7 +25,7 @@ Created: 2025-04-26 · Updated: 2026-12-08
 | `mk_vtk.synthetic` | synthetic test data: a ball with tubes, a skeleton tree, a helix |
 | `mk_vtk.render` | a window (`Renderer`), actors, spheres, arrows, axes, labels, slice widgets, screenshots |
 | `mk_vtk.viewers` | quick 2D looks with matplotlib: MIP, slice viewer |
-| `mk_vtk.skeleton` | voxel skeletons: neighbour count, end points, bifurcations, branches |
+| `mk_vtk.skeleton` | voxel skeletons: branch count, end points, bifurcations, branches |
 | `mk_vtk.labeling` | connected components: label, sizes, keep largest, remove small |
 | `mk_vtk.curves` | 3D curves: tangent vectors |
 
