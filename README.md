@@ -5,7 +5,7 @@ and vessel skeletons: read and write images and meshes, convert between VTK and 
 build simple geometry, show it in a window (or save a screenshot off-screen), and
 analyse voxel skeletons of vessel trees.
 
-Created: 2025-04-26 · Updated: 2026-12-07
+Created: 2025-04-26 · Updated: 2026-12-08
 
 <p>
 <img src="docs/img/02_synthetic_volume.png" width="32%" alt="synthetic volume with slice planes">
@@ -87,10 +87,11 @@ The [tutorial](docs/tutorial.md) walks through all of them.
 | <img src="docs/img/08_voxel_grid.png" width="120"> | [`08_voxel_grid.py`](examples/08_voxel_grid.py) | the voxel grid drawn box by box | `t2_tse` |
 | <img src="docs/img/09_tangent_vectors.png" width="120"> | [`09_tangent_vectors.py`](examples/09_tangent_vectors.py) | tangent vectors along a 3D curve, arrows, triangle strip | – |
 | <img src="docs/img/10_skeleton_branches.png" width="120"> | [`10_skeleton_branches.py`](examples/10_skeleton_branches.py) | branches of a real vessel skeleton | `bg01` |
+| <img src="docs/img/11_tof_centerlines.png" width="120"> | [`11_tof_centerlines.py`](examples/11_tof_centerlines.py) | vessel centrelines with tangent vectors and the vessel surface (STL), export to `.vtp` | `tof` |
 
 ## Data
 
-Examples 01–04 and 09 generate their own data. Examples 05–08 and 10 need data files
+Examples 01–04 and 09 generate their own data. Examples 05–08, 10 and 11 need data files
 that are not in the repository; they are looked for in the folder given with `--data-dir`,
 then in the `MK_VTK_DATA` environment variable, then in `data_local/`. A download script
 for public sample data is planned. The repository never contains patient data.
@@ -116,7 +117,7 @@ matches the docstrings; regenerate it with `uv run python scripts/make_api_docs.
 
 ```
 mk_vtk/        the library
-examples/      runnable examples 01-10; examples/legacy/: the original scripts (2018-2019)
+examples/      runnable examples 01-11; examples/legacy/: the original scripts (2018-2019)
 tests/         pytest tests
 docs/          tutorial, API reference, screenshots
 scripts/       helper scripts (API reference generator)

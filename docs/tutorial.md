@@ -1,9 +1,9 @@
 # mk_vtk tutorial
 
-Created: 2026-12-07 · Updated: 2026-12-07
+Created: 2026-12-07 · Updated: 2026-12-08
 
 A step-by-step walk through `mk_vtk` and its example scripts: from a coloured box
-to the branches of a real vessel skeleton. Every step names the example that shows it
+to real vessel skeletons and centrelines. Every step names the example that shows it
 in full. Snippets that start with `import` are complete programs; the shorter ones
 show the key calls of the example.
 
@@ -201,6 +201,7 @@ Without the data the example stops with a message saying where it looked
 | 06, 07 | `t2_tse/t2_tse_tra_2mm.nii.gz` | MR (T2 TSE) of a 3D-printed phantom in fluid |
 | 08 | `t2_tse/t2_tse_sag_2mm.nii` | the same phantom, sagittal |
 | 10 | `bg01/...` (3 files, see the example) | segmented vessels and their skeleton |
+| 11 | `tof/tof_58.mat`, `tof/tof_66.mat`, `tof/tof_2_22_34_37_58_66-COM.stl` | centrelines of two vessels from a TOF angiogram and the vessel surface |
 
 ```bash
 export MK_VTK_DATA=/path/to/data     # or: --data-dir /path/to/data
@@ -283,7 +284,31 @@ With `--output-dir` the branches are saved as text, one voxel per line: `branch 
 
 Run: `uv run python examples/10_skeleton_branches.py --min-length 15 --output-dir out`
 
-## 14. Exporting for the browser
+## 14. Vessel centrelines with tangents — example 11
+
+![example 11](img/11_tof_centerlines.png)
+
+The centrelines of two vessels from a TOF angiogram, computed earlier (MATLAB) and
+stored as `.mat` files: one row per point, with the skeleton voxel (columns 0–2),
+the sub-voxel centre (3–5) and the unit tangent (6–8). The voxels are drawn as cubes,
+the centres as a line, every third tangent as an arrow, and the vessel surface (STL,
+in the same voxel coordinates) as a transparent mesh. Example 09 shows the same
+arrows on a synthetic curve.
+
+```python
+x = io_numpy.load("tof_58.mat", key="xList")                 # (48, 20) array
+voxels, centres, tangents = x[:, 0:3], x[:, 3:6], x[:, 6:9]
+r.add(render.actor(sources.cubes_at_points(voxels), color=(0.1, 0.9, 0.1), opacity=0.3),
+      render.actor(sources.polyline(centres), color=(1, 1, 1), line_width=2),
+      render.arrows(centres[::3], tangents[::3], scale=5),
+      render.actor(mesh_io.read_stl("tof_2_22_34_37_58_66-COM.stl"), color=(0.9, 0.9, 0.9), opacity=0.15))
+```
+
+With `--output-dir` each centreline is saved as `.vtp`, with the tangents as point vectors.
+
+Run: `uv run python examples/11_tof_centerlines.py --output-dir out`
+
+## 15. Exporting for the browser
 
 `.vti` (images) and `.vtp` (surfaces, lines) are VTK XML files that ParaView and
 browser libraries such as [vtk.js](https://kitware.github.io/vtk-js/) can open:
@@ -293,7 +318,7 @@ image.write_vti(img, "volume.vti")
 mesh_io.write_vtp(surface, "surface.vtp")
 ```
 
-## 15. Getting help
+## 16. Getting help
 
 - `uv run python examples/NN_name.py --help`: options of an example;
 - `uv run python -m pydoc mk_vtk.image`: documentation of a module in the terminal
