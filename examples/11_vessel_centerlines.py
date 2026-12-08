@@ -2,7 +2,8 @@
 Example 11: vessel centrelines with tangent vectors (``bg01``, segmented brain vessels).
 
 The skeleton of the vessels is split into branches (``skeleton.split_branches``,
-as in example 10) and the ``--branches`` longest ones are kept. For each of them:
+as in example 10) and the ``--branches`` longest ones are kept (branches of
+one voxel have no direction and are skipped). For each of them:
 
 - the skeleton voxels are drawn as semi-transparent cubes, one colour per branch;
 - the voxel chain is smoothed into a centreline (``curves.smooth``, moving average
@@ -90,7 +91,8 @@ def main():
     skel, affine = io_numpy.load(folder / DATA["skeleton"], with_affine=True)
     spacing = np.abs(np.diag(affine)[:3])  # voxel size (mm); the axes are not rotated here
     vessels = io_numpy.load(folder / DATA["vessels"]) > 0
-    branches = skeleton.split_branches(skel)[:args.branches]
+    # one-voxel branches (e.g. isolated voxels) have no tangent: skip them
+    branches = [b for b in skeleton.split_branches(skel) if len(b) >= 2][:args.branches]
 
     r = render.Renderer(offscreen=args.screenshot is not None, title="11 vessel centrelines")
     all_centres = []
