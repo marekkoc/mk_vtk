@@ -1,10 +1,10 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-(C) MMIV-ML
-    MK & SK & ASL & AL
+(C) MK
+    Based on mkViewer1-5 (Lodz University of Technology, 2019).
 
-    Program napisany dla Sathiesha, w celu akceptacji lub odrzucenia wybranych plikow.
+    Program napisany w celu akceptacji lub odrzucenia wybranych plikow.
     Dlatego wyswietlane sa dwa obrazy, aby program dzialal potrzebny jest podkatalog z danymi.
 
     Kody do programu znajduja sie w katalogach:
