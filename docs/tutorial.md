@@ -200,7 +200,7 @@ Without the data the example stops with a message saying where it looked
 |---|---|---|
 | 05 | `normal01/normal01_4000_036_5_256_N00.raw` | numerical model of a vessel tree, 256³, uint8 |
 | 06, 07 | `t2_tse/t2_tse_tra_2mm.nii.gz` | MR (T2 TSE) of a 3D-printed phantom in fluid |
-| 08 | `t2_tse/t2_tse_sag_2mm.nii` | the same phantom, sagittal |
+| 08 | `t2_tse/t2_tse_sag_2mm.nii.gz` | the same phantom, sagittal |
 | 10 | `bg01/...` (3 files, see the example) | segmented vessels and their skeleton |
 | 11 | `bg01/...` (2 files, see the example) | the same vessels: centrelines of the longest branches |
 | 12 | `normal01/normal01_4000_036.ves`, `normal01/vtree_tra.ves` | the vessel tree model of example 05 as segments with radii |

@@ -6,7 +6,7 @@ The sagittal T2 TSE scan of a 3D-printed phantom has 0.33 x 0.33 mm pixels but
 2.2 mm slices. Each voxel of the region becomes a box of exactly that size,
 placed at the voxel's position in mm and shaded by its intensity (grey scale).
 
-Needs the data file ``t2_tse/t2_tse_sag_2mm.nii`` (not in the repository).
+Needs the data file ``t2_tse/t2_tse_sag_2mm.nii.gz`` (not in the repository).
 It is looked for in ``--data-dir`` if given, otherwise in the ``MK_VTK_DATA``
 environment variable and then ``data_local/`` in the repository.
 
@@ -19,7 +19,7 @@ Run:
 Based on: examples/legacy/test_siatka-obrazu.py
 
 Created: 2019.07.12
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 import argparse
@@ -32,7 +32,7 @@ from vtkmodules.vtkCommonCore import vtkLookupTable
 
 from mk_vtk import image, mesh_io, render, sources
 
-DATA_FILE = Path("t2_tse") / "t2_tse_sag_2mm.nii"
+DATA_FILE = Path("t2_tse") / "t2_tse_sag_2mm.nii.gz"
 REGION = (275, 330, 235, 269, 29, 30)  # x0, x1, y0, y1, z0, z1 (voxel indices, inclusive)
 MAX_VOXELS = 50_000                    # more boxes make the window slow
 
