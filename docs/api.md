@@ -218,7 +218,7 @@ Remove one cell from `poly` in place and return it.
 ## `mk_vtk.sources`
 
 Simple geometry sources returning vtkPolyData: points, lines, triangles, meshes,
-cubes, spheres, triangle strips and the blocky surface of a voxel mask.
+cubes, spheres, tubes, triangle strips and the blocky surface of a voxel mask.
 
 ### `sources.points(coords)`
 
@@ -249,6 +249,16 @@ Sphere with the given center, radius and theta/phi resolution.
 One cube of side `size` (a number or (sx, sy, sz)) centred at each point
 of `coords` (N, 3). With `values` (N,) every cube gets its value as point
 scalars named "values" (e.g. voxel intensities, for colouring).
+
+### `sources.tubes(starts, ends, radii, sides=12, joints=True, values=None)`
+
+Tubes (cylinders) from `starts` (N, 3) to `ends` (N, 3) with `radii` (N,),
+e.g. the segments of a vessel tree model. With `joints=True` a sphere of the
+segment's radius is added at both ends of every segment, so that joined tubes
+have no gaps. All points carry their segment's radius as point scalars named
+"radius" (for colouring, e.g. `render.actor(poly, scalars=True)`). With
+`values` (N,) every segment also gets its value in the point array "values",
+which then becomes the active scalars (e.g. a label or a random number per segment).
 
 ### `sources.triangle_strip_vertices(p0, p1, height, k=4)`
 

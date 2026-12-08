@@ -2,7 +2,7 @@
 Tests for mk_vtk.sources, mk_vtk.polydata and mk_vtk.mesh_io on small synthetic shapes.
 
 Created: 2026.12.07
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 import numpy as np
@@ -77,6 +77,35 @@ def test_cubes_at_points_values_and_anisotropic_size():
     np.testing.assert_array_equal(scalars[pts[:, 0] > 4], 20)
     with pytest.raises(ValueError):
         sources.cubes_at_points([(0, 0, 0)], values=[1, 2])
+
+
+def test_tubes_bounds_and_radius():
+    starts, ends, radii = [(0, 0, 0), (10, 0, 0)], [(10, 0, 0), (10, 10, 0)], [1.0, 0.5]
+    plain = sources.tubes(starts, ends, radii, joints=False)
+    b = plain.GetBounds()
+    assert (b[0], b[1], b[3]) == pytest.approx((0, 10.5, 10), abs=1e-6)  # radius 1 along x, 0.5 along y
+    assert b[5] == pytest.approx(1.0, abs=1e-6)
+    joined = sources.tubes(starts, ends, radii, sides=8)
+    assert joined.GetBounds()[0] == pytest.approx(-1.0, abs=0.05)  # sphere at the first start
+    assert joined.GetNumberOfPolys() > plain.GetNumberOfPolys()
+    r = vtk_to_numpy(joined.GetPointData().GetScalars())
+    assert joined.GetPointData().GetScalars().GetName() == "radius"
+    assert set(np.unique(r)) == {0.5, 1.0}
+    with pytest.raises(ValueError):
+        sources.tubes(starts, ends, [1.0])
+
+
+def test_tubes_values():
+    for joints in (False, True):
+        poly = sources.tubes([(0, 0, 0), (10, 0, 0)], [(10, 0, 0), (10, 10, 0)], [1.0, 0.5],
+                             joints=joints, values=[3, 7])
+        assert poly.GetPointData().GetScalars().GetName() == "values"
+        v = vtk_to_numpy(poly.GetPointData().GetArray("values"))
+        r = vtk_to_numpy(poly.GetPointData().GetArray("radius"))
+        assert set(np.unique(v)) == {3, 7}
+        np.testing.assert_array_equal(v == 3, r == 1.0)  # value follows its segment
+    with pytest.raises(ValueError):
+        sources.tubes([(0, 0, 0)], [(1, 0, 0)], [1.0], values=[1, 2])
 
 
 def test_triangle_strip():

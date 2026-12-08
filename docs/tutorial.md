@@ -202,6 +202,7 @@ Without the data the example stops with a message saying where it looked
 | 08 | `t2_tse/t2_tse_sag_2mm.nii` | the same phantom, sagittal |
 | 10 | `bg01/...` (3 files, see the example) | segmented vessels and their skeleton |
 | 11 | `tof/tof_58.mat`, `tof/tof_66.mat`, `tof/tof_2_22_34_37_58_66-COM.stl` | centrelines of two vessels from a TOF angiogram and the vessel surface |
+| 12 | `normal01/normal01_4000_036.ves`, `normal01/vtree_tra.ves` | the vessel tree model of example 05 as segments with radii |
 
 ```bash
 export MK_VTK_DATA=/path/to/data     # or: --data-dir /path/to/data
@@ -308,7 +309,30 @@ With `--output-dir` each centreline is saved as `.vtp`, with the tangents as poi
 
 Run: `uv run python examples/11_tof_centerlines.py --output-dir out`
 
-## 15. Exporting for the browser
+## 15. A vessel tree model as tubes — example 12
+
+![example 12](img/12_ves_vessel_tree.png)
+
+A `.ves` file describes a numerical vessel tree segment by segment: start, end and
+radius (in metres), one segment per line. `io_numpy.load` reads it as an (N, 7) array.
+The example converts metres to voxels of the 256³ image simulated from the tree, so
+the tubes lie on the vessels of the RAW volume of example 05. `sources.tubes` turns
+all segments into one surface, with spheres at the joints and the radius as point
+scalars, ready for colouring:
+
+```python
+ves = io_numpy.load("normal01_4000_036.ves")        # (7999, 7): x1 y1 z1 x2 y2 z2 r
+tree = sources.tubes(ves[:, 0:3], ves[:, 3:6], ves[:, 6], sides=8)
+r.add(render.actor(tree, scalars=True))             # coloured by radius
+```
+
+`--colors random` gives every segment its own colour (`values=` of `sources.tubes`),
+`--file vtree_tra` shows only the first 49 segments, and `--output-dir` saves the
+tubes as `.vtp` and `.stl`.
+
+Run: `uv run python examples/12_ves_vessel_tree.py --file vtree_tra --colors random`
+
+## 16. Exporting for the browser
 
 `.vti` (images) and `.vtp` (surfaces, lines) are VTK XML files that ParaView and
 browser libraries such as [vtk.js](https://kitware.github.io/vtk-js/) can open:
@@ -318,7 +342,7 @@ image.write_vti(img, "volume.vti")
 mesh_io.write_vtp(surface, "surface.vtp")
 ```
 
-## 16. Getting help
+## 17. Getting help
 
 - `uv run python examples/NN_name.py --help`: options of an example;
 - `uv run python -m pydoc mk_vtk.image`: documentation of a module in the terminal

@@ -1,18 +1,18 @@
 """
 Simple geometry sources returning vtkPolyData: points, lines, triangles, meshes,
-cubes, spheres, triangle strips and the blocky surface of a voxel mask.
+cubes, spheres, tubes, triangle strips and the blocky surface of a voxel mask.
 
 (C) MK & AM
 
 Created: 2019.06.14
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 import numpy as np
 from vtkmodules.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray
 from vtkmodules.vtkCommonCore import vtkPoints
 from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPolyData
-from vtkmodules.vtkFiltersCore import vtkGlyph3D
+from vtkmodules.vtkFiltersCore import vtkAppendPolyData, vtkGlyph3D, vtkTubeFilter
 from vtkmodules.vtkFiltersSources import vtkCubeSource, vtkSphereSource
 
 __all__ = [
@@ -23,6 +23,7 @@ __all__ = [
     "cube",
     "sphere",
     "cubes_at_points",
+    "tubes",
     "triangle_strip_vertices",
     "triangle_strip",
     "voxel_surface",
@@ -122,6 +123,71 @@ def cubes_at_points(coords, size=1.0, values=None):
     glyph.SetColorModeToColorByScalar()
     glyph.Update()
     return glyph.GetOutput()
+
+
+def tubes(starts, ends, radii, sides=12, joints=True, values=None):
+    """
+    Tubes (cylinders) from ``starts`` (N, 3) to ``ends`` (N, 3) with ``radii`` (N,),
+    e.g. the segments of a vessel tree model. With ``joints=True`` a sphere of the
+    segment's radius is added at both ends of every segment, so that joined tubes
+    have no gaps. All points carry their segment's radius as point scalars named
+    "radius" (for colouring, e.g. ``render.actor(poly, scalars=True)``). With
+    ``values`` (N,) every segment also gets its value in the point array "values",
+    which then becomes the active scalars (e.g. a label or a random number per segment).
+    """
+    starts = np.asarray(starts, dtype=float).reshape(-1, 3)
+    ends = np.asarray(ends, dtype=float).reshape(-1, 3)
+    radii = np.asarray(radii, dtype=float).reshape(-1)
+    if not len(starts) == len(ends) == len(radii):
+        raise ValueError(f"got {len(starts)} starts, {len(ends)} ends and {len(radii)} radii")
+    n = len(radii)
+    if values is not None:
+        values = np.asarray(values, dtype=float).reshape(-1)
+        if len(values) != n:
+            raise ValueError(f"expected {n} values, got {len(values)}")
+    ends_pts = np.empty((2 * n, 3))
+    ends_pts[0::2], ends_pts[1::2] = starts, ends  # every segment has its own two points
+    r2 = numpy_to_vtk(np.repeat(radii, 2), deep=True)
+    r2.SetName("radius")
+    lines = vtkPolyData()
+    lines.SetPoints(_vtk_points(ends_pts))
+    lines.SetLines(_cells(np.arange(2 * n).reshape(-1, 2).tolist()))
+    lines.GetPointData().SetScalars(r2)
+    if values is not None:
+        v2 = numpy_to_vtk(np.repeat(values, 2), deep=True)
+        v2.SetName("values")
+        lines.GetPointData().AddArray(v2)
+
+    tube = vtkTubeFilter()
+    tube.SetInputData(lines)
+    tube.SetNumberOfSides(sides)
+    tube.SetVaryRadiusToVaryRadiusByAbsoluteScalar()
+    tube.CappingOn()
+    tube.Update()
+    if not joints:
+        out = tube.GetOutput()
+        out.GetPointData().SetActiveScalars("values" if values is not None else "radius")
+        return out
+
+    centres = vtkPolyData()
+    centres.SetPoints(_vtk_points(ends_pts))
+    centres.GetPointData().SetScalars(r2)
+    if values is not None:
+        centres.GetPointData().AddArray(v2)
+    glyph = vtkGlyph3D()
+    glyph.SetInputData(centres)
+    glyph.SetSourceData(sphere(radius=1.0, resolution=sides))
+    glyph.SetScaleModeToScaleByScalar()
+    glyph.SetColorModeToColorByScalar()
+    glyph.Update()
+
+    append = vtkAppendPolyData()
+    append.AddInputData(tube.GetOutput())
+    append.AddInputData(glyph.GetOutput())
+    append.Update()
+    out = append.GetOutput()
+    out.GetPointData().SetActiveScalars("values" if values is not None else "radius")
+    return out
 
 
 def triangle_strip_vertices(p0, p1, height, k=4):
