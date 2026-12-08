@@ -381,9 +381,11 @@ Actor with a sphere at every point; `points` is an (N, 3) array or polydata
 Actor with an arrow from every point of `points` (N, 3) along the matching
 vector of `vectors` (N, 3); the arrow length is `scale` times the vector length.
 
-### `render.axes(position=(0.0, 0.0, 0.0), scale=(1.0, 1.0, 1.0))`
+### `render.axes(position=(0.0, 0.0, 0.0), scale=(1.0, 1.0, 1.0), label_size=14)`
 
 X (red), Y (green), Z (blue) axes at `position`; `scale` is a number or 3 values.
+`label_size` is the font size of the X, Y, Z labels in pixels (VTK would scale
+them with the window, which makes them large and overlapping).
 
 ### `render.labels(poly, values=None)`
 
