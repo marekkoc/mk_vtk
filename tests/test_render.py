@@ -41,6 +41,13 @@ def test_screenshot_shows_red_cube(renderer, tmp_path):
     assert rgb[0, 0].sum() == 0  # black background in the corner
 
 
+def test_screenshot_keeps_dots_in_name(renderer, tmp_path):
+    renderer.add(sources.sphere())
+    assert renderer.screenshot(tmp_path / "case_1.5mm").name == "case_1.5mm.png"
+    assert renderer.screenshot(tmp_path / "a.PNG").name == "a.PNG"
+    assert (tmp_path / "case_1.5mm.png").is_file()
+
+
 def test_screenshot_scale(renderer, tmp_path):
     renderer.add(sources.sphere())
     rgb = _read_png(renderer.screenshot(tmp_path / "big.png", scale=2))

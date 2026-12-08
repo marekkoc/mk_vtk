@@ -154,7 +154,11 @@ class Renderer:
         return self
 
     def screenshot(self, filename, scale=1):
-        """Render and save the window as PNG; ``scale`` multiplies the resolution."""
+        """
+        Render and save the window as PNG; ``scale`` multiplies the resolution.
+        ``.png`` is added to ``filename`` unless it already ends with it
+        (``case_1.5mm`` -> ``case_1.5mm.png``). Returns the path of the saved file.
+        """
         self.render()
         grab = vtkWindowToImageFilter()
         grab.SetInput(self.window)
@@ -162,7 +166,9 @@ class Renderer:
         grab.SetInputBufferTypeToRGB()
         grab.ReadFrontBufferOff()
         grab.Update()
-        filename = Path(filename).with_suffix(".png")
+        filename = Path(filename)
+        if filename.suffix.lower() != ".png":
+            filename = filename.with_name(filename.name + ".png")
         writer = vtkPNGWriter()
         writer.SetFileName(str(filename))
         writer.SetInputData(grab.GetOutput())

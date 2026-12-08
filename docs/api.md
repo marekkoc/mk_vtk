@@ -360,6 +360,8 @@ With `offscreen=True` nothing is shown on screen; use `screenshot`
 - `render()`: Redraw the window (e.g. after changing actors or the camera).
 
 - `screenshot(filename, scale=1)`: Render and save the window as PNG; `scale` multiplies the resolution.
+  `.png` is added to `filename` unless it already ends with it
+  (`case_1.5mm` -> `case_1.5mm.png`). Returns the path of the saved file.
 
 - `show()`: Open the window and start interaction (blocks until the window is closed).
 
