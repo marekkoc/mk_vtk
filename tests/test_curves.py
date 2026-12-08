@@ -2,7 +2,7 @@
 Tests for mk_vtk.curves.
 
 Created: 2026.12.07
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 import numpy as np
@@ -29,3 +29,18 @@ def test_tangents_bad_input():
         curves.tangents([(0, 0, 0)])
     with pytest.raises(ValueError):
         curves.tangents([(0, 0, 0), (0, 0, 0)])
+
+
+def test_tangents_repeated_point_inside():
+    with pytest.raises(ValueError, match="repeated consecutive points at index 1"):
+        curves.tangents([(0, 0, 0), (1, 0, 0), (1, 0, 0), (2, 0, 0)])
+
+
+def test_tangents_curve_turning_back():
+    with pytest.raises(ValueError, match="turns back on itself at point 2"):
+        curves.tangents([(0, 0, 0), (1, 0, 0), (2, 0, 0), (1, 0, 0), (0, 0, 0)])
+
+
+def test_tangents_right_angle_is_fine():
+    t = curves.tangents([(0, 0, 0), (1, 0, 0), (1, 1, 0)])
+    np.testing.assert_allclose(t[1], np.array([1, 1, 0]) / np.sqrt(2))

@@ -517,3 +517,5 @@ Helpers for 3D curves given as (N, 3) point arrays (e.g. vessel centrelines).
 
 Unit tangent vectors (N, 3) of the curve through `coords` (N, 3), N >= 2:
 central differences inside, one-sided differences at both ends.
+Raises `ValueError` if two consecutive points are equal, or if the curve
+turns back on itself (`coords[i - 1] == coords[i + 1]`): the tangent is undefined there.
