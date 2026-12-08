@@ -2,7 +2,7 @@
 Tests for mk_vtk.skeleton on small synthetic skeletons and blocks.
 
 Created: 2026.12.07
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 import numpy as np
@@ -111,3 +111,46 @@ def test_split_branches_synthetic_tree():
 
 def test_split_branches_empty():
     assert skeleton.split_branches(np.zeros((3, 3, 3))) == []
+
+
+def _skeleton_of(points, shape=(10, 10, 10)):
+    sk = np.zeros(shape, dtype=np.uint8)
+    for p in points:
+        sk[p] = 1
+    return sk
+
+
+STAIRS_2D = [(1, 1, 5), (2, 1, 5), (2, 2, 5), (3, 2, 5), (3, 3, 5), (4, 3, 5), (5, 3, 5)]
+STAIRS_3D = [(1, 1, 1), (2, 1, 1), (2, 2, 1), (2, 2, 2), (3, 2, 2), (3, 3, 2), (3, 3, 3)]
+
+
+def test_branch_count_matches_neighbour_count_on_thin_skeleton(y_skeleton):
+    np.testing.assert_array_equal(skeleton.branch_count(y_skeleton),
+                                  skeleton.neighbour_count(y_skeleton))
+
+
+@pytest.mark.parametrize("points", [STAIRS_2D, STAIRS_3D], ids=["2d", "3d"])
+def test_staircase_is_one_branch(points):
+    sk = _skeleton_of(points)
+    assert skeleton.neighbour_count(sk).max() >= 3  # steps touch 3+ voxels...
+    sa = skeleton.SkeletonAnalyzer(sk)
+    assert sa.bifurcations.shape == (0, 3)  # ...but are not bifurcations
+    assert _as_set(sa.end_points) == {points[0], points[-1]}
+    branches = skeleton.split_branches(sk)
+    assert len(branches) == 1
+    walked = [tuple(int(c) for c in p) for p in branches[0]]
+    assert walked in (points, points[::-1])  # every step, in order
+
+
+def test_y_with_staircase_arm():
+    stem = [(x, 5, 5) for x in range(2, 7)]
+    arm_up = [(7, 6, 5), (7, 7, 5), (8, 7, 5), (8, 8, 5)]  # with steps
+    arm_down = [(7, 4, 5), (8, 3, 5)]
+    sk = _skeleton_of(stem + arm_up + arm_down)
+    sa = skeleton.SkeletonAnalyzer(sk)
+    assert _as_set(sa.bifurcations) == {(6, 5, 5)}
+    assert _as_set(sa.end_points) == {(2, 5, 5), (8, 8, 5), (8, 3, 5)}
+    branches = skeleton.split_branches(sk)
+    assert [len(b) for b in branches] == [4, 4, 2]
+    assert all(_is_chain(b) for b in branches)
+    assert _as_set(branches[1]) == set(arm_up) or _as_set(branches[0]) == set(arm_up)

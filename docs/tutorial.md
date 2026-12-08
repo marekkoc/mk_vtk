@@ -139,15 +139,16 @@ Run: `uv run python examples/04_mip_and_slices.py`
 ![example 03](img/03_voxel_skeleton.png)
 
 A vessel centreline is often stored as a one-voxel-thick skeleton. `SkeletonAnalyzer`
-counts the 26 neighbours of every skeleton voxel: 1 neighbour is an end point,
-2 a voxel inside a branch, 3 or more a bifurcation.
+counts how many branches meet at every skeleton voxel (`skeleton.branch_count`):
+1 is an end point, 2 a voxel inside a branch, 3 or more a bifurcation. Neighbours that
+share a face belong to the same branch, so staircase steps are not taken for bifurcations.
 
 ```python
 from mk_vtk import render, skeleton, sources, synthetic
 
 tree = synthetic.tree_skeleton()                        # numpy (x, y, z), 0/1
 sa = skeleton.SkeletonAnalyzer(tree)
-print(sa.summary())                                     # {neighbours: voxel count}
+print(sa.summary())                                     # {branches: voxel count}
 
 r = render.Renderer()
 r.add(render.actor(sources.voxel_surface(tree), color=(0.8, 0.8, 0.8), opacity=0.5),

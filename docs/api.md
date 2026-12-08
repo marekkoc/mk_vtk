@@ -431,8 +431,10 @@ Analysis of binary 3D objects and their skeletons (e.g. vessel centrelines),
 using numpy only.
 
 - `neighbour_count`: number of 26-connected neighbours of every object voxel.
+- `branch_count`: number of separate branches that meet at every object voxel
+  (a staircase step is not a bifurcation).
 - `SkeletonAnalyzer`: classifies skeleton voxels into end points, branch
-  voxels and bifurcations by their neighbour count.
+  voxels and bifurcations by their branch count.
 - `split_branches`: splits a skeleton into branches (chains of voxels
   between end points and bifurcations), each ordered from one end to the other.
 - `boundary_mask`: object voxels that touch the background through a face
@@ -445,6 +447,17 @@ Arrays use (x, y, z) axis order, as in `image.to_numpy`.
 For every object voxel (value > 0): how many of its 26 neighbours belong to
 the object. Background voxels get 0. Returns an int array of the input shape.
 
+### `skeleton.branch_count(data)`
+
+For every object voxel (value > 0): how many separate branches meet at it.
+
+The 26 neighbours of the voxel are split into groups, joining two neighbours
+when they share a face; every group is one branch. Unlike `neighbour_count`,
+a voxel in a staircase step (a face and a diagonal neighbour on the same side)
+gets 2, not 3. Isolated voxels get 0, branch ends 1, voxels inside a branch 2,
+bifurcations 3 or more. Background voxels get 0. Returns an int array of the
+input shape.
+
 ### `skeleton.boundary_mask(data)`
 
 Object voxels with at least one of their 6 face neighbours in the background.
@@ -454,34 +467,39 @@ Object voxels with at least one of their 6 face neighbours in the background.
 
 Split a one-voxel-thick skeleton (26-connectivity) into branches.
 
-Bifurcation voxels (3 or more neighbours) are removed; every connected chain
-of the remaining voxels is one branch. Returns a list of (N, 3) int arrays of
-voxel indices, each ordered along the branch (from an end, or from any voxel
-of a closed loop), longest first. Isolated voxels give branches of length 1.
-The bifurcation voxels themselves are `SkeletonAnalyzer(skeleton).bifurcations`.
+Bifurcation voxels (3 or more branches, see `branch_count`) are removed;
+every connected chain of the remaining voxels is one branch. Returns a list of
+(N, 3) int arrays of voxel indices, each ordered along the branch (from an end,
+or from any voxel of a closed loop), longest first. A chain is walked through
+face neighbours first, so voxels of staircase steps are not skipped. Isolated
+voxels give branches of length 1. The bifurcation voxels themselves are
+`SkeletonAnalyzer(skeleton).bifurcations`.
 
 ### class `skeleton.SkeletonAnalyzer(skeleton)`
 
 Characteristic points of a one-voxel-thick 3D skeleton (26-connectivity).
 
+Voxels are classified by the number of branches that meet at them
+(`branch_count`), so staircase steps are not taken for bifurcations.
 Attributes (voxel indices as (N, 3) arrays):
     `isolated`     - voxels without neighbours,
-    `end_points`   - voxels with 1 neighbour (branch ends),
-    `branch_voxels`- voxels with 2 neighbours (inside a branch),
-    `bifurcations` - voxels with 3 or more neighbours.
-`by_count[n]` gives the voxels with exactly `n` neighbours.
+    `end_points`   - voxels with 1 branch (branch ends),
+    `branch_voxels`- voxels with 2 branches (inside a branch),
+    `bifurcations` - voxels with 3 or more branches.
+`by_count[n]` gives the voxels with exactly `n` branches;
+`neighbours` holds `neighbour_count` and `branches` `branch_count`.
 
 - `voxel_count` *(property)*: Number of skeleton voxels.
 
 - `isolated` *(property)*: Voxels without neighbours, (N, 3).
 
-- `end_points` *(property)*: Voxels with 1 neighbour (branch ends), (N, 3).
+- `end_points` *(property)*: Voxels with 1 branch (branch ends), (N, 3).
 
-- `branch_voxels` *(property)*: Voxels with 2 neighbours (inside a branch), (N, 3).
+- `branch_voxels` *(property)*: Voxels with 2 branches (inside a branch), (N, 3).
 
-- `bifurcations` *(property)*: Voxels with 3 or more neighbours, (N, 3).
+- `bifurcations` *(property)*: Voxels with 3 or more branches, (N, 3).
 
-- `summary()`: Number of voxels for each neighbour count, e.g. `{1: 3, 2: 8, 3: 1}`.
+- `summary()`: Number of voxels for each branch count, e.g. `{1: 3, 2: 8, 3: 1}`.
 
 ## `mk_vtk.labeling`
 

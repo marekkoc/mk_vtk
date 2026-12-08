@@ -2,8 +2,8 @@
 Example 03: analysis of a voxel skeleton of a small synthetic vessel tree.
 
 - a one-voxel-thick tree (trunk and branches) is drawn into a 3D array;
-- ``SkeletonAnalyzer`` finds end points (1 neighbour), branch voxels
-  (2 neighbours) and bifurcations (3+ neighbours, 26-connectivity);
+- ``SkeletonAnalyzer`` finds end points (1 branch), branch voxels
+  (2 branches) and bifurcations (3+ branches meeting at a voxel, 26-connectivity);
 - the skeleton is shown as blocky voxels, end points as green spheres and
   bifurcations as red spheres;
 - the voxel surface is saved as STL.
@@ -15,7 +15,7 @@ Run:
 Based on: examples/legacy/test_mkSkeletonAnalyzer.py
 
 Created: 2019.06.28
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 import argparse
