@@ -47,7 +47,7 @@ Or with a standard virtual environment:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[full]"
+pip install -e ".[full]" pytest
 ```
 
 The core needs only `vtk` and `numpy`; the `full` extra adds `nibabel`, `matplotlib` and `scipy`.
