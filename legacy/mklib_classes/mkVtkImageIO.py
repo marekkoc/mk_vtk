@@ -146,7 +146,7 @@ if __name__ == '__main__':
 
     if 0:
         im = mkVtkImageIO()
-        fname = '../../all_data/1.3.12.2.1107.5.2.30.27640.2017070314003110363513030.0.0.0'
+        fname = '../../all_data/dicom_series'
         im.readDicomImage(fname)
 
         vim = mkVtkImage(im.img, 'dicom')

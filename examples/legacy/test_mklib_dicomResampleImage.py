@@ -20,7 +20,7 @@ from mk_add_path_dropbox import MK_DROPBOX_DANE
 
 if __name__ == '__main__':
 	
-	PathDicom ='./1.3.12.2.1107.5.2.30.27640.2017070314003110363513030.0.0.0'
+	PathDicom ='./dicom_series'
 	path = os.path.join(MK_DROPBOX_DANE,PathDicom)
 	reader = mkimg.dicomImageReader(path)
 	

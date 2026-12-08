@@ -73,7 +73,7 @@ if __name__ == '__main__':
 
 	# DICOM TEST
 	if 0:
-		PathDicom ='./1.3.12.2.1107.5.2.30.27640.2017070314003110363513030.0.0.0'
+		PathDicom ='./dicom_series'
 		pth = os.path.join(MK_DROPBOX_DANE,PathDicom)
 		reader = mkimg.dicomImageReader(pth)
 
