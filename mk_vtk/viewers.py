@@ -11,7 +11,7 @@ bottom left.
 (C) MK
 
 Created: 2018.12.01
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 import numpy as np
@@ -62,10 +62,20 @@ def mip(volume, title=None, cmap="gray", spacing=(1.0, 1.0, 1.0)):
     return fig
 
 
+def _axis_index(axis):
+    """0, 1 or 2 from 0/1/2 or 'x'/'y'/'z' (any case); ValueError otherwise."""
+    if isinstance(axis, str):
+        if axis.lower() in ("x", "y", "z"):
+            return _AXES.index(axis.lower())
+    elif int(axis) in (0, 1, 2):
+        return int(axis)
+    raise ValueError(f"axis must be 0, 1, 2 or 'x', 'y', 'z', got {axis!r}")
+
+
 class SliceViewer:
     """
-    Browse slices of a volume perpendicular to ``axis`` (0/'x', 1/'y', 2/'z')
-    with the mouse wheel or the slider. Create it, then call ``show()``.
+    Browse slices of a volume perpendicular to ``axis`` (0/'x', 1/'y', 2/'z';
+    upper case is fine) with the mouse wheel or the slider. Create it, then call ``show()``.
     """
 
     def __init__(self, volume, axis=2, cmap="gray", title="Volume", spacing=(1.0, 1.0, 1.0)):
@@ -73,7 +83,7 @@ class SliceViewer:
         from matplotlib.widgets import Slider
 
         self.volume = _check(volume)
-        self.axis = _AXES.index(axis) if isinstance(axis, str) else int(axis)
+        self.axis = _axis_index(axis)
         self.title = title
         self.count = self.volume.shape[self.axis]
         self.index = self.count // 2

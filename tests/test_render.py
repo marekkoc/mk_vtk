@@ -124,6 +124,10 @@ def test_plane_widget_and_iso_surface(renderer):
         assert w.GetSliceIndex() == 9  # middle of indices 0..19
     with pytest.raises(ValueError):
         renderer.add_plane_widget(img, "w")
+    with pytest.raises(ValueError, match="interpolation"):
+        renderer.add_plane_widget(img, "x", interpolation="bilinear")
+    w = renderer.add_plane_widget(img, "Z", interpolation="cubic")
+    assert w.GetResliceInterpolate() == 2  # VTK_CUBIC_RESLICE
     renderer.render()
 
 

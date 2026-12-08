@@ -58,6 +58,9 @@ __all__ = [
 PARAVIEW_BLUE = (0.329412, 0.34902, 0.427451)
 
 _AXIS_COLORS = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}
+_INTERPOLATION = {"nearest": "SetResliceInterpolateToNearestNeighbour",
+                  "linear": "SetResliceInterpolateToLinear",
+                  "cubic": "SetResliceInterpolateToCubic"}
 
 
 class Renderer:
@@ -125,11 +128,14 @@ class Renderer:
         """
         Interactive slice through a ``vtkImageData`` along ``axis`` ('x', 'y' or 'z'),
         starting in the middle of the volume. Drag the plane with the mouse; press
-        the axis key to toggle it. Returns the ``vtkImagePlaneWidget``.
+        the axis key to toggle it. ``interpolation`` is 'nearest', 'linear' or 'cubic'.
+        Returns the ``vtkImagePlaneWidget``.
         """
         axis = axis.lower()
         if axis not in _AXIS_COLORS:
             raise ValueError(f"axis must be 'x', 'y' or 'z', got {axis!r}")
+        if interpolation not in _INTERPOLATION:
+            raise ValueError(f"interpolation must be 'nearest', 'linear' or 'cubic', got {interpolation!r}")
         image = _extent_from_zero(image)
         w = vtkImagePlaneWidget()
         w.SetInteractor(self.interactor)
@@ -140,10 +146,7 @@ class Renderer:
         w.DisplayTextOn()
         w.SetKeyPressActivationValue(axis)
         w.GetPlaneProperty().SetColor(*_AXIS_COLORS[axis])
-        modes = {"nearest": w.SetResliceInterpolateToNearestNeighbour,
-                 "linear": w.SetResliceInterpolateToLinear,
-                 "cubic": w.SetResliceInterpolateToCubic}
-        modes[interpolation]()
+        getattr(w, _INTERPOLATION[interpolation])()
         w.On()
         self._widgets.append(w)
         return w

@@ -356,7 +356,8 @@ With `offscreen=True` nothing is shown on screen; use `screenshot`
 
 - `add_plane_widget(image, axis='x', interpolation='nearest')`: Interactive slice through a `vtkImageData` along `axis` ('x', 'y' or 'z'),
   starting in the middle of the volume. Drag the plane with the mouse; press
-  the axis key to toggle it. Returns the `vtkImagePlaneWidget`.
+  the axis key to toggle it. `interpolation` is 'nearest', 'linear' or 'cubic'.
+  Returns the `vtkImagePlaneWidget`.
 
 - `render()`: Redraw the window (e.g. after changing actors or the camera).
 
@@ -415,8 +416,8 @@ Returns the matplotlib `Figure`; call `plt.show()` to display it.
 
 ### class `viewers.SliceViewer(volume, axis=2, cmap='gray', title='Volume', spacing=(1.0, 1.0, 1.0))`
 
-Browse slices of a volume perpendicular to `axis` (0/'x', 1/'y', 2/'z')
-with the mouse wheel or the slider. Create it, then call `show()`.
+Browse slices of a volume perpendicular to `axis` (0/'x', 1/'y', 2/'z';
+upper case is fine) with the mouse wheel or the slider. Create it, then call `show()`.
 
 - `set_index(index)`: Show slice `index` (clipped to the valid range).
 

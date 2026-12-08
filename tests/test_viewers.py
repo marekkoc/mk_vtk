@@ -2,7 +2,7 @@
 Tests for mk_vtk.viewers with the non-interactive Agg backend (no window).
 
 Created: 2026.12.07
-Updated: 2026.12.07
+Updated: 2026.12.08
 """
 
 from types import SimpleNamespace
@@ -58,6 +58,14 @@ def test_slice_viewer_axis_x(volume):
     v.set_index(2)
     assert v.image.get_array().shape == (6, 8)
     assert v.image.get_array()[4, 3] == 200
+
+
+def test_slice_viewer_axis_names(volume):
+    assert viewers.SliceViewer(volume, axis="Z").axis == 2
+    assert viewers.SliceViewer(volume, axis="y").axis == 1
+    for bad in ("", "xy", "w", 3, -1):
+        with pytest.raises(ValueError, match="axis must be"):
+            viewers.SliceViewer(volume, axis=bad)
 
 
 def test_rejects_2d():
