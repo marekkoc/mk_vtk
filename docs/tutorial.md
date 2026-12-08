@@ -202,7 +202,7 @@ Without the data the example stops with a message saying where it looked
 | 06, 07 | `t2_tse/t2_tse_tra_2mm.nii.gz` | MR (T2 TSE) of a 3D-printed phantom in fluid |
 | 08 | `t2_tse/t2_tse_sag_2mm.nii` | the same phantom, sagittal |
 | 10 | `bg01/...` (3 files, see the example) | segmented vessels and their skeleton |
-| 11 | `tof/tof_58.mat`, `tof/tof_66.mat`, `tof/tof_2_22_34_37_58_66-COM.stl` | centrelines of two vessels from a TOF angiogram and the vessel surface |
+| 11 | `bg01/...` (2 files, see the example) | the same vessels: centrelines of the longest branches |
 | 12 | `normal01/normal01_4000_036.ves`, `normal01/vtree_tra.ves` | the vessel tree model of example 05 as segments with radii |
 | 13 | the two `.ves` files of example 12, `normal01/vtree_tra_con-br37-48.npy` | a path of 12 connected branches in the tree |
 
@@ -289,27 +289,29 @@ Run: `uv run python examples/10_skeleton_branches.py --min-length 15 --output-di
 
 ## 14. Vessel centrelines with tangents — example 11
 
-![example 11](img/11_tof_centerlines.png)
+![example 11](img/11_vessel_centerlines.png)
 
-The centrelines of two vessels from a TOF angiogram, computed earlier (MATLAB) and
-stored as `.mat` files: one row per point, with the skeleton voxel (columns 0–2),
-the sub-voxel centre (3–5) and the unit tangent (6–8). The voxels are drawn as cubes,
-the centres as a line, every third tangent as an arrow, and the vessel surface (STL,
-in the same voxel coordinates) as a transparent mesh. Example 09 shows the same
-arrows on a synthetic curve.
+The skeleton of example 10 is split into branches and the longest ones are kept.
+A chain of skeleton voxels is a staircase; `curves.smooth` (a moving average that keeps
+both ends in place) turns it into a smooth centreline, and `curves.tangents` gives the
+unit tangent at every point. The voxels are drawn as cubes, the centreline as a line,
+every third tangent as an arrow, and the vessels as a transparent surface (all in mm).
+Example 09 shows the same arrows on a synthetic curve.
 
 ```python
-x = io_numpy.load("tof_58.mat", key="xList")                 # (48, 20) array
-voxels, centres, tangents = x[:, 0:3], x[:, 3:6], x[:, 6:9]
-r.add(render.actor(sources.cubes_at_points(voxels), color=(0.1, 0.9, 0.1), opacity=0.3),
+skel, affine = io_numpy.load("bg01cm_x1_vef_0o50_1o75q_tho06-sk-lin.nii", with_affine=True)
+spacing = np.abs(np.diag(affine)[:3])                 # voxel size (mm)
+voxels = skeleton.split_branches(skel)[0]             # the longest branch, (N, 3)
+centres = curves.smooth(voxels * spacing, window=5)
+tangents = curves.tangents(centres)
+r.add(render.actor(sources.cubes_at_points(voxels * spacing, size=spacing), color=(0.1, 0.9, 0.1), opacity=0.3),
       render.actor(sources.polyline(centres), color=(1, 1, 1), line_width=2),
-      render.arrows(centres[::3], tangents[::3], scale=5),
-      render.actor(mesh_io.read_stl("tof_2_22_34_37_58_66-COM.stl"), color=(0.9, 0.9, 0.9), opacity=0.15))
+      render.arrows(centres[::3], tangents[::3], scale=3))
 ```
 
 With `--output-dir` each centreline is saved as `.vtp`, with the tangents as point vectors.
 
-Run: `uv run python examples/11_tof_centerlines.py --output-dir out`
+Run: `uv run python examples/11_vessel_centerlines.py --branches 4 --output-dir out`
 
 ## 15. A vessel tree model as tubes — example 12
 

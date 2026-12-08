@@ -87,7 +87,7 @@ The [tutorial](docs/tutorial.md) walks through all of them.
 | <img src="docs/img/08_voxel_grid.png" width="120"> | [`08_voxel_grid.py`](examples/08_voxel_grid.py) | the voxel grid drawn box by box | `t2_tse` |
 | <img src="docs/img/09_tangent_vectors.png" width="120"> | [`09_tangent_vectors.py`](examples/09_tangent_vectors.py) | tangent vectors along a 3D curve, arrows, triangle strip | – |
 | <img src="docs/img/10_skeleton_branches.png" width="120"> | [`10_skeleton_branches.py`](examples/10_skeleton_branches.py) | branches of a real vessel skeleton | `bg01` |
-| <img src="docs/img/11_tof_centerlines.png" width="120"> | [`11_tof_centerlines.py`](examples/11_tof_centerlines.py) | vessel centrelines with tangent vectors and the vessel surface (STL), export to `.vtp` | `tof` |
+| <img src="docs/img/11_vessel_centerlines.png" width="120"> | [`11_vessel_centerlines.py`](examples/11_vessel_centerlines.py) | smoothed vessel centrelines with tangent vectors on segmented brain vessels, export to `.vtp` | `bg01` |
 | <img src="docs/img/12_ves_vessel_tree.png" width="120"> | [`12_ves_vessel_tree.py`](examples/12_ves_vessel_tree.py) | a vessel tree model from a `.ves` file as tubes coloured by radius, export to `.vtp`/`.stl` | `normal01` |
 | <img src="docs/img/13_vessel_path.png" width="120"> | [`13_vessel_path.py`](examples/13_vessel_path.py) | a path of connected branches in the tree, one colour per branch, branch numbers as labels | `normal01` |
 

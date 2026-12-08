@@ -532,6 +532,13 @@ Boolean mask without objects smaller than `min_voxels`.
 
 Helpers for 3D curves given as (N, 3) point arrays (e.g. vessel centrelines).
 
+### `curves.smooth(coords, window=5)`
+
+Moving average of the curve `coords` (N, 3) over `window` points (odd, >= 1),
+e.g. to turn a staircase of skeleton voxels into a smooth centreline.
+Near the ends the window shrinks symmetrically, so the first and last points
+stay where they are. Returns a float (N, 3) array.
+
 ### `curves.tangents(coords)`
 
 Unit tangent vectors (N, 3) of the curve through `coords` (N, 3), N >= 2:

@@ -9,7 +9,26 @@ Updated: 2026.12.08
 
 import numpy as np
 
-__all__ = ["tangents"]
+__all__ = ["smooth", "tangents"]
+
+
+def smooth(coords, window=5):
+    """
+    Moving average of the curve ``coords`` (N, 3) over ``window`` points (odd, >= 1),
+    e.g. to turn a staircase of skeleton voxels into a smooth centreline.
+    Near the ends the window shrinks symmetrically, so the first and last points
+    stay where they are. Returns a float (N, 3) array.
+    """
+    coords = np.asarray(coords, dtype=float)
+    if coords.ndim != 2 or coords.shape[1] != 3:
+        raise ValueError(f"expected an (N, 3) array, got shape {coords.shape}")
+    if window < 1 or window % 2 == 0:
+        raise ValueError(f"window must be an odd number >= 1, got {window}")
+    n = len(coords)
+    i = np.arange(n)
+    half = np.minimum(np.minimum(i, n - 1 - i), window // 2)
+    csum = np.vstack([np.zeros((1, 3)), np.cumsum(coords, axis=0)])
+    return (csum[i + half + 1] - csum[i - half]) / (2 * half + 1)[:, None]
 
 
 def tangents(coords):

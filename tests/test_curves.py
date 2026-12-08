@@ -44,3 +44,25 @@ def test_tangents_curve_turning_back():
 def test_tangents_right_angle_is_fine():
     t = curves.tangents([(0, 0, 0), (1, 0, 0), (1, 1, 0)])
     np.testing.assert_allclose(t[1], np.array([1, 1, 0]) / np.sqrt(2))
+
+
+def test_smooth_keeps_a_line_and_its_ends():
+    line = np.column_stack([np.arange(10.0), 2 * np.arange(10.0), np.zeros(10)])
+    np.testing.assert_allclose(curves.smooth(line, window=5), line)
+
+
+def test_smooth_staircase():
+    stairs = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (2, 1, 0), (2, 2, 0)]
+    s = curves.smooth(stairs, window=3)
+    np.testing.assert_allclose(s[[0, -1]], [(0, 0, 0), (2, 2, 0)])     # ends fixed
+    np.testing.assert_allclose(s[2], [4 / 3, 2 / 3, 0])                 # mean of points 1-3
+    assert curves.tangents(s).shape == (5, 3)
+
+
+def test_smooth_window_1_and_bad_input():
+    pts = np.random.default_rng(0).random((6, 3))
+    np.testing.assert_allclose(curves.smooth(pts, window=1), pts)
+    with pytest.raises(ValueError):
+        curves.smooth(pts, window=4)
+    with pytest.raises(ValueError):
+        curves.smooth([(0, 0)], window=3)
