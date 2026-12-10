@@ -5,7 +5,7 @@ and vessel skeletons: read and write images and meshes, convert between VTK and 
 build simple geometry, show it in a window (or save a screenshot off-screen), and
 analyse voxel skeletons of vessel trees.
 
-Created: 2025-04-26 · Updated: 2026-12-08
+Created: 2025-04-26 · Updated: 2026-12-10
 
 <p>
 <img src="docs/img/02_synthetic_volume.png" width="32%" alt="synthetic volume with slice planes">
@@ -125,6 +125,12 @@ docs/          tutorial, API reference, screenshots
 scripts/       helper scripts (API reference generator)
 legacy/        the original library code (2018-2019), kept for reference; not maintained
 ```
+
+## Viewing in the browser
+
+[mk-viewer3d](https://github.com/marekkoc/mk-viewer3d) ([live demo](https://marekkoc.github.io/mk-viewer3d/))
+shows the files written by mk_vtk (`.vtp`, `.vti`, NIfTI, `.stl`, `.ves`) and the 3D scenes of examples
+03, 05 and 09–13 in a web browser, with nothing to install.
 
 ## Related work
 
